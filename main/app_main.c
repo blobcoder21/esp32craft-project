@@ -80,6 +80,7 @@ void app_main(void)
         float vx, vy, vz;
         input_apply_velocity(&vx, &vy, &vz);
         renderer_set_velocity(vx, vz);  /* Renderer only needs horizontal for raycasting */
+        cam.velocityY = vy;             /* Apply vertical velocity to camera */
         camera_update();
 
         /* Render a frame into the PSRAM framebuffer and flush to the display. */
