@@ -17,9 +17,9 @@ struct Camera cam = {
     .velocityX = 0.0f,
     .velocityY = 0.0f,
     .velocityZ = 0.0f,
-    .halfWidth = 0.5f,
-    .halfHeight = 0.5f,
-    .halfDepth = 0.5f,
+    .halfWidth = 0.25f,
+    .halfHeight = 0.25f,
+    .halfDepth = 0.25f,
     .onGround = false,
 };
 
