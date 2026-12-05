@@ -8,6 +8,12 @@
 
 static const char *TAG = "camera";
 
+/* Upper box bounds are shrunk by this so a box exactly flush with a block
+ * face doesn't count as overlapping the next cell. */
+#define COLLIDE_EPS 0.001f
+/* How far below the feet a block top may be and still count as ground. */
+#define GROUND_SNAP 0.05f
+
 struct Camera cam = {
     .x = 4.0f,
     .y = 6.0f,
@@ -33,12 +39,12 @@ void camera_init(void)
  * Returns true if collision detected. */
 bool camera_check_collision(float x, float y, float z)
 {
-    float minX = x - cam.halfWidth;
-    float maxX = x + cam.halfWidth;
-    float minY = y - cam.halfHeight;
-    float maxY = y + cam.halfHeight;
-    float minZ = z - cam.halfDepth;
-    float maxZ = z + cam.halfDepth;
+    float minX = x - cam.halfWidth + COLLIDE_EPS;
+    float maxX = x + cam.halfWidth - COLLIDE_EPS;
+    float minY = y - cam.halfHeight + COLLIDE_EPS;
+    float maxY = y + cam.halfHeight - COLLIDE_EPS;
+    float minZ = z - cam.halfDepth + COLLIDE_EPS;
+    float maxZ = z + cam.halfDepth - COLLIDE_EPS;
 
     int ixMin = (int)floorf(minX);
     int ixMax = (int)floorf(maxX);
@@ -61,12 +67,12 @@ bool camera_check_collision(float x, float y, float z)
 
 /* Find the highest solid block below the camera at (x,z) within the collision box width/depth.
  * Returns the Y coordinate of the top of that block, or -1 if none found. */
-static float camera_find_ground(float x, float z)
+static float camera_find_ground(float x, float z, float feetY)
 {
-    float minX = x - cam.halfWidth;
-    float maxX = x + cam.halfWidth;
-    float minZ = z - cam.halfDepth;
-    float maxZ = z + cam.halfDepth;
+    float minX = x - cam.halfWidth + COLLIDE_EPS;
+    float maxX = x + cam.halfWidth - COLLIDE_EPS;
+    float minZ = z - cam.halfDepth + COLLIDE_EPS;
+    float maxZ = z + cam.halfDepth - COLLIDE_EPS;
 
     int ixMin = (int)floorf(minX);
     int ixMax = (int)floorf(maxX);
@@ -78,20 +84,47 @@ static float camera_find_ground(float x, float z)
     for (int ix = ixMin; ix <= ixMax; ix++) {
         for (int iz = izMin; iz <= izMax; iz++) {
             for (int iy = 0; iy < CHUNK_SIZE; iy++) {
-                if (is_voxel_solid(ix, iy, iz)) {
-                    float top = (float)iy + 1.0f;  // Top face of block
-                    if (top > highestTop) {
-                        highestTop = top;
-                    }
-                }
+                if (!is_voxel_solid(ix, iy, iz)) continue;
+                float top = (float)iy + 1.0f;
+                /* Ignore anything above the feet (ceilings, tree canopy). */
+                if (top > feetY + GROUND_SNAP) continue;
+                if (top > highestTop) highestTop = top;
             }
         }
     }
     return highestTop;
 }
 
+/* If the box is embedded in solid blocks (spawn inside a tree, a block placed
+ * on the camera), push it out along whichever axis needs the least movement.
+ * Without this every move is rejected and the camera is stuck for good. */
+static void camera_depenetrate(void)
+{
+    if (!camera_check_collision(cam.x, cam.y, cam.z)) return;
+
+    static const float dirs[6][3] = {
+        {0, 1, 0}, {1, 0, 0}, {-1, 0, 0}, {0, 0, 1}, {0, 0, -1}, {0, -1, 0}
+    };
+    const float step = 0.05f;
+    const int maxSteps = (int)(2.0f / step);
+
+    for (int n = 1; n <= maxSteps; n++) {
+        for (int d = 0; d < 6; d++) {
+            float nx = cam.x + dirs[d][0] * step * n;
+            float ny = cam.y + dirs[d][1] * step * n;
+            float nz = cam.z + dirs[d][2] * step * n;
+            if (!camera_check_collision(nx, ny, nz)) {
+                cam.x = nx; cam.y = ny; cam.z = nz;
+                return;
+            }
+        }
+    }
+}
+
 void camera_update(void)
 {
+    camera_depenetrate();
+
     float yawRad = cam.yaw * M_PI / 180.0f;
     float dx = cosf(yawRad) * cam.velocityX;
     float dz = sinf(yawRad) * cam.velocityX;
@@ -128,8 +161,16 @@ void camera_update(void)
     float newY = cam.y + cam.velocityY;
     if (!camera_check_collision(cam.x, newY, cam.z)) {
         cam.y = newY;
+    } else {
+        /* Bisect toward the surface so no gap is left. */
+        float lo = cam.y, hi = newY;
+        for (int i = 0; i < 8; i++) {
+            float mid = 0.5f * (lo + hi);
+            if (camera_check_collision(cam.x, mid, cam.z)) hi = mid; else lo = mid;
+        }
+        cam.y = lo;
+        cam.velocityY = 0.0f;
     }
-    /* If collision, vertical velocity is stopped (no sliding up/down) */
 
     /* Vertical: resolve to ground (only if not moving up manually) */
     if (cam.velocityY <= 0.0f) {
@@ -147,10 +188,10 @@ void camera_update(void)
 /* Snap camera to sit on top of the highest solid block beneath it. */
 void camera_resolve_ground(void)
 {
-    float groundY = camera_find_ground(cam.x, cam.z);
     float cameraBottom = cam.y - cam.halfHeight;
+    float groundY = camera_find_ground(cam.x, cam.z, cameraBottom);
 
-    if (groundY >= 0.0f && cameraBottom <= groundY + 0.05f) {
+    if (groundY >= 0.0f && cameraBottom <= groundY + GROUND_SNAP) {
         /* On or very close to ground - snap to it */
         cam.y = groundY + cam.halfHeight;
         cam.onGround = true;

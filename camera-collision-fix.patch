@@ -1,0 +1,68 @@
+diff --git a/main/camera.c b/main/camera.c
+index 7060112..d6d5923 100644
+--- a/main/camera.c
++++ b/main/camera.c
+@@ -39,11 +39,11 @@ void camera_init(void)
+  * Returns true if collision detected. */
+ bool camera_check_collision(float x, float y, float z)
+ {
+-    float minX = x - cam.halfWidth;
++    float minX = x - cam.halfWidth + COLLIDE_EPS;
+     float maxX = x + cam.halfWidth - COLLIDE_EPS;
+-    float minY = y - cam.halfHeight;
++    float minY = y - cam.halfHeight + COLLIDE_EPS;
+     float maxY = y + cam.halfHeight - COLLIDE_EPS;
+-    float minZ = z - cam.halfDepth;
++    float minZ = z - cam.halfDepth + COLLIDE_EPS;
+     float maxZ = z + cam.halfDepth - COLLIDE_EPS;
+ 
+     int ixMin = (int)floorf(minX);
+@@ -69,9 +69,9 @@ bool camera_check_collision(float x, float y, float z)
+  * Returns the Y coordinate of the top of that block, or -1 if none found. */
+ static float camera_find_ground(float x, float z, float feetY)
+ {
+-    float minX = x - cam.halfWidth;
++    float minX = x - cam.halfWidth + COLLIDE_EPS;
+     float maxX = x + cam.halfWidth - COLLIDE_EPS;
+-    float minZ = z - cam.halfDepth;
++    float minZ = z - cam.halfDepth + COLLIDE_EPS;
+     float maxZ = z + cam.halfDepth - COLLIDE_EPS;
+ 
+     int ixMin = (int)floorf(minX);
+@@ -95,8 +95,36 @@ static float camera_find_ground(float x, float z, float feetY)
+     return highestTop;
+ }
+ 
++/* If the box is embedded in solid blocks (spawn inside a tree, a block placed
++ * on the camera), push it out along whichever axis needs the least movement.
++ * Without this every move is rejected and the camera is stuck for good. */
++static void camera_depenetrate(void)
++{
++    if (!camera_check_collision(cam.x, cam.y, cam.z)) return;
++
++    static const float dirs[6][3] = {
++        {0, 1, 0}, {1, 0, 0}, {-1, 0, 0}, {0, 0, 1}, {0, 0, -1}, {0, -1, 0}
++    };
++    const float step = 0.05f;
++    const int maxSteps = (int)(2.0f / step);
++
++    for (int n = 1; n <= maxSteps; n++) {
++        for (int d = 0; d < 6; d++) {
++            float nx = cam.x + dirs[d][0] * step * n;
++            float ny = cam.y + dirs[d][1] * step * n;
++            float nz = cam.z + dirs[d][2] * step * n;
++            if (!camera_check_collision(nx, ny, nz)) {
++                cam.x = nx; cam.y = ny; cam.z = nz;
++                return;
++            }
++        }
++    }
++}
++
+ void camera_update(void)
+ {
++    camera_depenetrate();
++
+     float yawRad = cam.yaw * M_PI / 180.0f;
+     float dx = cosf(yawRad) * cam.velocityX;
+     float dz = sinf(yawRad) * cam.velocityX;
