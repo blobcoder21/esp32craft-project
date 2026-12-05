@@ -51,11 +51,12 @@ bool camera_view_transform(float px, float py, float pz,
     float cosYaw = cosf(yawRad);
     float sinYaw = sinf(yawRad);
 
-    float xRot = dx * cosYaw - dz * sinYaw;
-    float zRot = dx * sinYaw + dz * cosYaw;
-
+    float xRot = -dx * sinYaw + dz * cosYaw;   /* right */
+    float zRot =  dx * cosYaw + dz * sinYaw;   /* forward */
+  
     /* Rotate around X axis (pitch) */
     float pitchRad = cam.pitch * M_PI / 180.0f;
+
     float cosPitch = cosf(pitchRad);
     float sinPitch = sinf(pitchRad);
 

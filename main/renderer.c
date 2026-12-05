@@ -15,12 +15,9 @@ static const char *TAG = "renderer";
 #define SCR_W  ((int)g_lcd_width)
 #define SCR_H  ((int)g_lcd_height)
 
-/* Maximum view distance for z-buffer scaling */
-#define ZBUF_MAX_DIST  100.0f
-
 /* Framebuffer and z-buffer pointers (PSRAM) */
 static uint16_t *s_fb = NULL;
-static uint16_t *s_zbuf = NULL;
+static uint16_t *s_zbuf = NULL;   /* kept for display driver; unused: painter's algorithm */
 
 /* -------------------------------------------------------------------------- */
 /* Framebuffer pixel access                                                   */
@@ -35,7 +32,7 @@ static inline void fb_put_pixel(int x, int y, uint16_t color)
 }
 
 /* -------------------------------------------------------------------------- */
-/* Triangle rasterisation (barycentric, writing directly to PSRAM FB)         */
+/* Triangle rasterisation (barycentric, painter's order, no z-test)           */
 /* -------------------------------------------------------------------------- */
 
 static void fill_triangle_fb(int x0, int y0, int x1, int y1, int x2, int y2,
@@ -62,60 +59,36 @@ static void fill_triangle_fb(int x0, int y0, int x1, int y1, int x2, int y2,
             if (!inside) {
                 continue;
             }
-
-            /* Z-buffer test: use the average depth of the triangle (approximate).
-             * For a proper per-pixel z-buffer we'd interpolate depth, but for
-             * voxel faces at roughly constant depth this is close enough. */
-            size_t idx = (size_t)y * (size_t)SCR_W + (size_t)x;
-            uint16_t depth = (uint16_t)(NEAR_CLIP * 65535.0f / ZBUF_MAX_DIST);
-            if (depth < s_zbuf[idx]) {
-                s_zbuf[idx] = depth;
-                s_fb[idx] = color;
-            }
+            s_fb[(size_t)y * (size_t)SCR_W + (size_t)x] = color;
         }
     }
 }
 
 /* -------------------------------------------------------------------------- */
-/* Edge outline (black)                                                       */
+/* Edge outline (black), only walks the on-screen part of the line            */
 /* -------------------------------------------------------------------------- */
 
 static void draw_outline(int x0, int y0, int x1, int y1)
 {
     if (abs(x1 - x0) > abs(y1 - y0)) {
         if (x0 > x1) { int t = x0; x0 = x1; x1 = t; int ty = y0; y0 = y1; y1 = ty; }
-        for (int x = x0; x <= x1; x++) {
-            float t = (x1 == x0) ? 0.0f : (float)(x - x0) / (float)(x1 - x0);
+        int xs = x0 < 0 ? 0 : x0;
+        int xe = x1 >= SCR_W ? SCR_W - 1 : x1;
+        for (int x = xs; x <= xe; x++) {
+            float t = (float)(x - x0) / (float)(x1 - x0);
             int y = (int)(y0 + t * (float)(y1 - y0));
             fb_put_pixel(x, y, 0x0000);
         }
     } else {
         if (y0 > y1) { int t = y0; y0 = y1; y1 = t; int tx = x0; x0 = x1; x1 = tx; }
-        for (int y = y0; y <= y1; y++) {
+        int ys = y0 < 0 ? 0 : y0;
+        int ye = y1 >= SCR_H ? SCR_H - 1 : y1;
+        for (int y = ys; y <= ye; y++) {
             float t = (y1 == y0) ? 0.0f : (float)(y - y0) / (float)(y1 - y0);
             int x = (int)(x0 + t * (float)(x1 - x0));
             fb_put_pixel(x, y, 0x0000);
         }
     }
-}
-
-/* -------------------------------------------------------------------------- */
-/* Project a view-space point to screen coords.                               */
-/* Returns true if the point projects within the screen (after near clip).   */
-/* -------------------------------------------------------------------------- */
-
-static bool project_to_screen(float vx, float vy, float vz,
-                              int *sx, int *sy)
-{
-    /* Near-plane clip */
-    if (vz < NEAR_CLIP) {
-        return false;
-    }
-
-    float scale = FOV / vz;
-    *sx = (int)(SCR_W / 2 + vx * scale);
-    *sy = (int)(SCR_H / 2 - vy * scale); /* Y up in world, screen down */
-    return true;
 }
 
 /* -------------------------------------------------------------------------- */
@@ -128,83 +101,25 @@ static bool project_to_screen(float vx, float vy, float vz,
  * A face is culled when ALL 4 vertices lie outside the same frustum plane. */
 static bool frustum_cull(const float viewV[4][3])
 {
-    /* From projection: scale = FOV / z; sx = SCR_W/2 + x * scale.
-     * On screen: 0 <= sx < SCR_W  =>  |x| < z * SCR_W / (2 * FOV).
-     * Same for y with SCR_H. */
     float hx = (float)SCR_W / (2.0f * FOV);
     float hy = (float)SCR_H / (2.0f * FOV);
 
-    /* Near plane: all vertices behind near clip */
-    int n_out = 0;
+    int n_out = 0, f_out = 0, l_out = 0, r_out = 0, b_out = 0, t_out = 0;
     for (int i = 0; i < 4; i++) {
-        if (viewV[i][2] < NEAR_CLIP) n_out++;
+        float x = viewV[i][0], y = viewV[i][1], z = viewV[i][2];
+        if (z < NEAR_CLIP) n_out++;
+        if (z > FAR_CLIP)  f_out++;
+        if (x < -z * hx)   l_out++;
+        if (x >  z * hx)   r_out++;
+        if (y < -z * hy)   b_out++;
+        if (y >  z * hy)   t_out++;
     }
-    if (n_out == 4) return true;
-
-    /* Far plane: all vertices beyond far clip */
-    int f_out = 0;
-    for (int i = 0; i < 4; i++) {
-        if (viewV[i][2] > FAR_CLIP) f_out++;
-    }
-    if (f_out == 4) return true;
-
-    /* Left plane: all vertices to the left of frustum */
-    int l_out = 0;
-    for (int i = 0; i < 4; i++) {
-        if (viewV[i][0] < -viewV[i][2] * hx) l_out++;
-    }
-    if (l_out == 4) return true;
-
-    /* Right plane: all vertices to the right of frustum */
-    int r_out = 0;
-    for (int i = 0; i < 4; i++) {
-        if (viewV[i][0] > viewV[i][2] * hx) r_out++;
-    }
-    if (r_out == 4) return true;
-
-    /* Bottom plane: all vertices below frustum */
-    int b_out = 0;
-    for (int i = 0; i < 4; i++) {
-        if (viewV[i][1] < -viewV[i][2] * hy) b_out++;
-    }
-    if (b_out == 4) return true;
-
-    /* Top plane: all vertices above frustum */
-    int t_out = 0;
-    for (int i = 0; i < 4; i++) {
-        if (viewV[i][1] > viewV[i][2] * hy) t_out++;
-    }
-    if (t_out == 4) return true;
-
-    return false;
+    return n_out == 4 || f_out == 4 || l_out == 4 ||
+           r_out == 4 || b_out == 4 || t_out == 4;
 }
 
 /* -------------------------------------------------------------------------- */
-/* Backface culling                                                           */
-/* -------------------------------------------------------------------------- */
-
-/* Compute the face normal from two edges in view space and test against the
- * view direction. Camera looks down +z; normal pointing +z faces away.
- * Returns true if the face should be culled (back-facing). */
-static bool backface_cull(const float v0[3], const float v1[3], const float v2[3])
-{
-    /* Edge vectors */
-    float e1x = v1[0] - v0[0];
-    float e1y = v1[1] - v0[1];
-    float e1z = v1[2] - v0[2];
-    float e2x = v2[0] - v0[0];
-    float e2y = v2[1] - v0[1];
-    float e2z = v2[2] - v0[2];
-
-    /* Normal = e1 x e2 (only z component needed for backface test) */
-    float nz = e1x * e2y - e1y * e2x;
-
-    /* Normal pointing +z faces away from camera (camera looks down +z). */
-    return nz > 0.0f;
-}
-
-/* -------------------------------------------------------------------------- */
-/* Draw a single voxel face                                                   */
+/* Draw a single voxel face (caller has already done backface culling)        */
 /* -------------------------------------------------------------------------- */
 
 static void draw_voxel_face(int cx, int cy, int cz, int faceIdx)
@@ -213,14 +128,14 @@ static void draw_voxel_face(int cx, int cy, int cz, int faceIdx)
     uint16_t baseColor = def->flatColor;
 
     /* Face shading: top lighter, bottom darker, sides medium */
-    float shadeFactor = 1.0f;
-    if (faceIdx == 2) shadeFactor = 1.15f;   /* Top */
-    else if (faceIdx == 3) shadeFactor = 0.65f; /* Bottom */
-    else shadeFactor = 0.85f;                 /* Sides */
+    float shadeFactor;
+    if (faceIdx == 2) shadeFactor = 1.15f;        /* Top */
+    else if (faceIdx == 3) shadeFactor = 0.65f;   /* Bottom */
+    else shadeFactor = 0.85f;                     /* Sides */
 
-    int r = (uint8_t)((baseColor >> 11) & 0x1F);
-    int g = (uint8_t)((baseColor >> 5) & 0x3F);
-    int b = (uint8_t)(baseColor & 0x1F);
+    int r = (int)((baseColor >> 11) & 0x1F);
+    int g = (int)((baseColor >> 5) & 0x3F);
+    int b = (int)(baseColor & 0x1F);
     r = (int)(r * shadeFactor); if (r > 31) r = 31;
     g = (int)(g * shadeFactor); if (g > 63) g = 63;
     b = (int)(b * shadeFactor); if (b > 31) b = 31;
@@ -228,8 +143,6 @@ static void draw_voxel_face(int cx, int cy, int cz, int faceIdx)
 
     /* Transform all 4 vertices to view space */
     float viewV[4][3];
-    int sx[4], sy[4];
-
     for (int i = 0; i < 4; i++) {
         float wx = cx + FACE_VERTS[faceIdx][i][0];
         float wy = cy + FACE_VERTS[faceIdx][i][1];
@@ -238,43 +151,49 @@ static void draw_voxel_face(int cx, int cy, int cz, int faceIdx)
                               &viewV[i][0], &viewV[i][1], &viewV[i][2]);
     }
 
-    /* Frustum cull: skip if all 4 vertices are outside any frustum plane */
     if (frustum_cull(viewV)) {
         return;
     }
 
-    /* Backface culling (in view space) */
-    if (backface_cull(viewV[0], viewV[1], viewV[2])) {
+    /* Clip the quad against the near plane (Sutherland-Hodgman, 1 plane) */
+    float poly[8][3];
+    int n = 0;
+    for (int i = 0; i < 4; i++) {
+        const float *a = viewV[i];
+        const float *bv = viewV[(i + 1) & 3];
+        bool ain = a[2] >= NEAR_CLIP;
+        bool bin = bv[2] >= NEAR_CLIP;
+        if (ain) {
+            memcpy(poly[n], a, sizeof(float) * 3);
+            n++;
+        }
+        if (ain != bin) {
+            float t = (NEAR_CLIP - a[2]) / (bv[2] - a[2]);
+            poly[n][0] = a[0] + t * (bv[0] - a[0]);
+            poly[n][1] = a[1] + t * (bv[1] - a[1]);
+            poly[n][2] = NEAR_CLIP;
+            n++;
+        }
+    }
+    if (n < 3) {
         return;
     }
 
-    /* Project view-space vertices to screen */
-    for (int i = 0; i < 4; i++) {
-        if (!project_to_screen(viewV[i][0], viewV[i][1], viewV[i][2],
-                               &sx[i], &sy[i])) {
-            sx[i] = -10000;
-            sy[i] = -10000;
-        }
+    /* Project */
+    int px[8], py[8];
+    for (int i = 0; i < n; i++) {
+        float s = FOV / poly[i][2];
+        px[i] = (int)(SCR_W / 2 + poly[i][0] * s);
+        py[i] = (int)(SCR_H / 2 - poly[i][1] * s);
     }
 
-    /* Skip if all vertices are off-screen */
-    int onScreen = 0;
-    for (int i = 0; i < 4; i++) {
-        if (sx[i] >= 0 && sx[i] < SCR_W && sy[i] >= 0 && sy[i] < SCR_H) {
-            onScreen++;
-        }
+    /* Fan-triangulate and outline */
+    for (int i = 1; i < n - 1; i++) {
+        fill_triangle_fb(px[0], py[0], px[i], py[i], px[i + 1], py[i + 1],
+                         shadedColor);
     }
-    if (onScreen == 0) {
-        return;
-    }
-
-    /* Draw as two triangles (quad split) */
-    fill_triangle_fb(sx[0], sy[0], sx[1], sy[1], sx[2], sy[2], shadedColor);
-    fill_triangle_fb(sx[0], sy[0], sx[2], sy[2], sx[3], sy[3], shadedColor);
-
-    /* Edge outline */
-    for (int i = 0; i < 4; i++) {
-        draw_outline(sx[i], sy[i], sx[(i + 1) % 4], sy[(i + 1) % 4]);
+    for (int i = 0; i < n; i++) {
+        draw_outline(px[i], py[i], px[(i + 1) % n], py[(i + 1) % n]);
     }
 }
 
@@ -296,7 +215,8 @@ void renderer_render_world(void)
         return;
     }
 
-    /* Build draw list of solid voxels, sorted far-to-near (painter's algo) */
+    /* Build draw list of solid voxels, sorted far-to-near (painter's algo).
+     * Voxel centres are at integer coords (faces are drawn at +/-0.5). */
     static VoxelDraw drawList[MAX_DRAW_LIST];
     int drawCount = 0;
 
@@ -304,12 +224,9 @@ void renderer_render_world(void)
         for (int y = 0; y < CHUNK_SIZE; y++) {
             for (int x = 0; x < CHUNK_SIZE; x++) {
                 if (chunkData[x][y][z] == BLOCK_AIR) continue;
-                float cx = (float)x + 0.5f;
-                float cy = (float)y + 0.5f;
-                float cz = (float)z + 0.5f;
-                float dx = cx - cam.x;
-                float dy = cy - cam.y;
-                float dz = cz - cam.z;
+                float dx = (float)x - cam.x;
+                float dy = (float)y - cam.y;
+                float dz = (float)z - cam.z;
                 drawList[drawCount].x = x;
                 drawList[drawCount].y = y;
                 drawList[drawCount].z = z;
@@ -337,20 +254,28 @@ void renderer_render_world(void)
         int vz = drawList[i].z;
 
         for (int f = 0; f < 6; f++) {
+            /* Skip faces hidden by a solid neighbour */
             int nx = vx + FACE_DIR[f][0];
             int ny = vy + FACE_DIR[f][1];
             int nz = vz + FACE_DIR[f][2];
-            bool neighborSolid = false;
             if (in_chunk_bounds(nx, ny, nz)) {
                 uint8_t nbt = chunkData[nx][ny][nz];
                 if (nbt != BLOCK_AIR && get_block_def(nbt)->solid) {
-                    neighborSolid = true;
+                    continue;
                 }
             }
-            /* Draw face if neighbor is empty (air) or out of chunk */
-            if (!neighborSolid) {
-                draw_voxel_face(vx, vy, vz, f);
+
+            /* Backface cull: camera must be on the outward side of the face
+             * plane. Uses the known outward normal, independent of winding. */
+            const int *n = FACE_DIR[f];
+            float d = (cam.x - (vx + 0.5f * n[0])) * n[0]
+                    + (cam.y - (vy + 0.5f * n[1])) * n[1]
+                    + (cam.z - (vz + 0.5f * n[2])) * n[2];
+            if (d <= 0.0f) {
+                continue;
             }
+
+            draw_voxel_face(vx, vy, vz, f);
         }
     }
 }
@@ -368,7 +293,7 @@ void renderer_init(void)
 
 void renderer_clear(void)
 {
-    display_fb_clear(0x0000);   /* Black */
+    display_fb_clear(0x867D);   /* Black */
     display_zbuf_clear();
 }
 
