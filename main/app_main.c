@@ -50,7 +50,13 @@ void app_main(void)
     camera_init();
 
     /* --- Voxel world (pre-baked terrain generation) --- */
-    world_generate();
+    if (!world_generate()) {
+        ESP_LOGE(TAG, "FATAL: world allocation failed!");
+        while (1) {
+            vTaskDelay(pdMS_TO_TICKS(100));
+        }
+    }
+    world_get_spawn(&cam.x, &cam.y, &cam.z);
 
     /* --- Renderer --- */
     renderer_init();

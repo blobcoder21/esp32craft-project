@@ -131,7 +131,7 @@ static bool frustum_cull(const float viewV[4][3])
 
 static void draw_voxel_face(int cx, int cy, int cz, int faceIdx)
 {
-    const struct BlockDef *def = get_block_def(chunkData[cx][cy][cz]);
+    const struct BlockDef *def = get_block_def(get_voxel_type(cx, cy, cz));
     uint16_t baseColor = def->flatColor;
 
     /* Face shading: top lighter, bottom darker, sides medium */
@@ -192,63 +192,97 @@ typedef struct {
     float distSq;
 } VoxelDraw;
 
-#define MAX_DRAW_LIST (CHUNK_SIZE * CHUNK_SIZE * CHUNK_SIZE)
+#define MAX_DRAW_LIST 2048
+#define RENDER_DIST   10      /* blocks; painter's algorithm + per-pixel fill makes this the main cost knob */
+
+/* A face is drawn unless something opaque hides it. Water hides only against water. */
+static inline bool face_exposed(uint8_t self, uint8_t nbt)
+{
+    if (nbt == BLOCK_AIR) return true;
+    if (get_block_def(nbt)->solid) return false;
+    return nbt != self;
+}
+
+static bool voxel_has_exposed_face(int x, int y, int z, uint8_t bt)
+{
+    for (int f = 0; f < 6; f++) {
+        int nx = x + FACE_DIR[f][0], ny = y + FACE_DIR[f][1], nz = z + FACE_DIR[f][2];
+        if (!in_chunk_bounds(nx, ny, nz)) return true;
+        if (face_exposed(bt, voxel_at_unchecked(nx, ny, nz))) return true;
+    }
+    return false;
+}
+
+static int cmp_far_first(const void *a, const void *b)
+{
+    float da = ((const VoxelDraw *)a)->distSq, db = ((const VoxelDraw *)b)->distSq;
+    return (da < db) - (da > db);
+}
 
 void renderer_render_world(void)
 {
-    if (s_fb == NULL || s_zbuf == NULL) {
-        ESP_LOGE(TAG, "Framebuffer not allocated");
+    if (s_fb == NULL || s_zbuf == NULL || g_voxels == NULL) {
+        ESP_LOGE(TAG, "Framebuffer or world not allocated");
         return;
     }
 
-    /* Build draw list of solid voxels, sorted far-to-near (painter's algo).
-     * Voxel centres are at integer coords (faces are drawn at +/-0.5). */
+    /* Build draw list of voxels near the camera that have at least one exposed
+     * face, sorted far-to-near (painter's algo). Voxel centres are at integer
+     * coords (faces are drawn at +/-0.5). */
     static VoxelDraw drawList[MAX_DRAW_LIST];
     int drawCount = 0;
 
-    for (int z = 0; z < CHUNK_SIZE; z++) {
-        for (int y = 0; y < CHUNK_SIZE; y++) {
-            for (int x = 0; x < CHUNK_SIZE; x++) {
-                if (chunkData[x][y][z] == BLOCK_AIR) continue;
+    int cx = (int)roundf(cam.x), cy = (int)roundf(cam.y), cz = (int)roundf(cam.z);
+    int x0 = cx - RENDER_DIST, x1 = cx + RENDER_DIST;
+    int y0 = cy - RENDER_DIST, y1 = cy + RENDER_DIST;
+    int z0 = cz - RENDER_DIST, z1 = cz + RENDER_DIST;
+    if (x0 < 0) x0 = 0;  if (x1 > WORLD_X - 1) x1 = WORLD_X - 1;
+    if (y0 < 0) y0 = 0;  if (y1 > WORLD_Y - 1) y1 = WORLD_Y - 1;
+    if (z0 < 0) z0 = 0;  if (z1 > WORLD_Z - 1) z1 = WORLD_Z - 1;
+    const float maxDistSq = (float)(RENDER_DIST * RENDER_DIST);
+
+    for (int z = z0; z <= z1; z++) {
+        for (int y = y0; y <= y1; y++) {
+            for (int x = x0; x <= x1; x++) {
+                uint8_t bt = voxel_at_unchecked(x, y, z);
+                if (bt == BLOCK_AIR) continue;
                 float dx = (float)x - cam.x;
                 float dy = (float)y - cam.y;
                 float dz = (float)z - cam.z;
+                float distSq = dx*dx + dy*dy + dz*dz;
+                if (distSq > maxDistSq) continue;
+                if (!voxel_has_exposed_face(x, y, z, bt)) continue;
+                /* Drop voxels clearly behind the camera. */
+                float vx, vy, vz;
+                camera_view_transform((float)x, (float)y, (float)z, &vx, &vy, &vz);
+                if (vz < -1.5f) continue;
+                if (drawCount >= MAX_DRAW_LIST) goto list_full;
                 drawList[drawCount].x = x;
                 drawList[drawCount].y = y;
                 drawList[drawCount].z = z;
-                drawList[drawCount].distSq = dx*dx + dy*dy + dz*dz;
+                drawList[drawCount].distSq = distSq;
                 drawCount++;
             }
         }
     }
-
-    /* Insertion sort by descending distance (farthest first) */
-    for (int i = 1; i < drawCount; i++) {
-        VoxelDraw key = drawList[i];
-        int j = i - 1;
-        while (j >= 0 && drawList[j].distSq < key.distSq) {
-            drawList[j + 1] = drawList[j];
-            j--;
-        }
-        drawList[j + 1] = key;
-    }
+list_full:
+    qsort(drawList, (size_t)drawCount, sizeof(VoxelDraw), cmp_far_first);
 
     /* Draw visible faces */
     for (int i = 0; i < drawCount; i++) {
         int vx = drawList[i].x;
         int vy = drawList[i].y;
         int vz = drawList[i].z;
+        uint8_t self = voxel_at_unchecked(vx, vy, vz);
 
         for (int f = 0; f < 6; f++) {
-            /* Skip faces hidden by a solid neighbour */
+            /* Skip faces hidden by a neighbour */
             int nx = vx + FACE_DIR[f][0];
             int ny = vy + FACE_DIR[f][1];
             int nz = vz + FACE_DIR[f][2];
-            if (in_chunk_bounds(nx, ny, nz)) {
-                uint8_t nbt = chunkData[nx][ny][nz];
-                if (nbt != BLOCK_AIR && get_block_def(nbt)->solid) {
-                    continue;
-                }
+            if (in_chunk_bounds(nx, ny, nz) &&
+                !face_exposed(self, voxel_at_unchecked(nx, ny, nz))) {
+                continue;
             }
 
             /* Backface cull: camera must be on the outward side of the face
@@ -300,8 +334,8 @@ void renderer_break_block(void)
         int ix = (int)roundf(rx);
         int iy = (int)roundf(ry);
         int iz = (int)roundf(rz);
-        if (in_chunk_bounds(ix, iy, iz) && chunkData[ix][iy][iz] != BLOCK_AIR) {
-            chunkData[ix][iy][iz] = BLOCK_AIR;
+        if (in_chunk_bounds(ix, iy, iz) && get_voxel_type(ix, iy, iz) != BLOCK_AIR) {
+            set_voxel_type(ix, iy, iz, BLOCK_AIR);
             break;
         }
     }
@@ -318,7 +352,7 @@ void renderer_place_block(void)
     int ix = (int)roundf(px);
     int iy = (int)roundf(py);
     int iz = (int)roundf(pz);
-    if (in_chunk_bounds(ix, iy, iz) && chunkData[ix][iy][iz] == BLOCK_AIR) {
-        chunkData[ix][iy][iz] = BLOCK_STONE;
+    if (in_chunk_bounds(ix, iy, iz) && get_voxel_type(ix, iy, iz) == BLOCK_AIR) {
+        set_voxel_type(ix, iy, iz, BLOCK_STONE);
     }
 }

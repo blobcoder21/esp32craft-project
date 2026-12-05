@@ -1,6 +1,7 @@
 #include "world.h"
 
 #include "esp_log.h"
+#include "esp_heap_caps.h"
 #include "math.h"
 
 #include <string.h>
@@ -25,7 +26,7 @@ const struct BlockDef BLOCK_DEFS[NUM_BLOCK_TYPES] = {
 /* Chunk data                                                                 */
 /* -------------------------------------------------------------------------- */
 
-uint8_t chunkData[CHUNK_SIZE][CHUNK_SIZE][CHUNK_SIZE];
+uint8_t *g_voxels = NULL;
 
 /* -------------------------------------------------------------------------- */
 /* Face directions                                                            */
@@ -59,7 +60,7 @@ const float FACE_VERTS[6][4][3] = {
 
 bool in_chunk_bounds(int x, int y, int z)
 {
-    return (x >= 0 && x < CHUNK_SIZE && y >= 0 && y < CHUNK_SIZE && z >= 0 && z < CHUNK_SIZE);
+    return (x >= 0 && x < WORLD_X && y >= 0 && y < WORLD_Y && z >= 0 && z < WORLD_Z);
 }
 
 bool is_voxel_solid(int x, int y, int z)
@@ -67,7 +68,7 @@ bool is_voxel_solid(int x, int y, int z)
     if (!in_chunk_bounds(x, y, z)) {
         return false;
     }
-    uint8_t bt = chunkData[x][y][z];
+    uint8_t bt = voxel_at_unchecked(x, y, z);
     return bt > 0 && BLOCK_DEFS[bt].solid;
 }
 
@@ -76,7 +77,7 @@ uint8_t get_voxel_type(int x, int y, int z)
     if (!in_chunk_bounds(x, y, z)) {
         return BLOCK_AIR;
     }
-    return chunkData[x][y][z];
+    return voxel_at_unchecked(x, y, z);
 }
 
 void set_voxel_type(int x, int y, int z, uint8_t type)
@@ -84,7 +85,7 @@ void set_voxel_type(int x, int y, int z, uint8_t type)
     if (!in_chunk_bounds(x, y, z)) {
         return;
     }
-    chunkData[x][y][z] = type;
+    g_voxels[((size_t)y * WORLD_Z + (size_t)z) * WORLD_X + (size_t)x] = type;
 }
 
 const struct BlockDef *get_block_def(uint8_t bt)
@@ -162,55 +163,105 @@ static float sample_terrain_noise(float x, float y, float z, float freq, float a
 /* World generation                                                           */
 /* -------------------------------------------------------------------------- */
 
-void world_generate(void)
+/* Terrain height (number of solid layers) for a column. */
+static int column_height(int x, int z)
 {
-    memset(chunkData, 0, sizeof(chunkData));
-    float freq = 0.15f;
-    float amp = 1.0f;
+    float n = sample_terrain_noise((float)x + 0.37f, 0.0f, (float)z + 0.71f, 0.045f, 1.0f);
+    int h = 13 + (int)roundf(n * 6.0f);
+    if (h < 3) h = 3;
+    if (h > WORLD_Y - 8) h = WORLD_Y - 8;   /* leave headroom for trees */
+    return h;
+}
 
-    for (int z = 0; z < CHUNK_SIZE; z++) {
-        for (int x = 0; x < CHUNK_SIZE; x++) {
-            float nx = (float)x;
-            float nz = (float)z;
-            float heightNoise = sample_terrain_noise(nx, 0.0f, nz, freq, amp);
-            int terrainHeight = 3 + (int)roundf(heightNoise * 2.5f);
+/* Cheap deterministic hash for tree placement. */
+static uint32_t hash2(int x, int z)
+{
+    uint32_t h = (uint32_t)x * 374761393u + (uint32_t)z * 668265263u;
+    h = (h ^ (h >> 13)) * 1274126177u;
+    return h ^ (h >> 16);
+}
 
-            /* Base terrain: stacked layers */
-            for (int y = 0; y < CHUNK_SIZE; y++) {
-                uint8_t blockType = BLOCK_AIR;
-                if (y < 1) {
-                    blockType = BLOCK_STONE;          /* Deep bedrock layer */
-                } else if (y < terrainHeight) {
-                    if (y == terrainHeight - 1) {
-                        blockType = BLOCK_GRASS;     /* Top grass */
-                    } else if (y >= terrainHeight - 3) {
-                        blockType = BLOCK_DIRT;      /* Dirt layer below grass */
-                    } else {
-                        blockType = BLOCK_STONE;     /* Deep stone */
-                    }
-                } else {
-                    blockType = BLOCK_AIR;
-                }
-                chunkData[x][y][z] = blockType;
+static void place_tree(int x, int base, int z)
+{
+    int trunk = 3 + (int)(hash2(z, x) % 2u);          /* 3-4 logs */
+    for (int i = 0; i < trunk; i++) set_voxel_type(x, base + i, z, BLOCK_WOOD);
+    int top = base + trunk;
+    /* Wide layer just under the top, narrow cap above. */
+    for (int dz = -1; dz <= 1; dz++)
+        for (int dx = -1; dx <= 1; dx++)
+            if (dx || dz) set_voxel_type(x + dx, top - 1, z + dz, BLOCK_LEAF);
+    set_voxel_type(x, top, z, BLOCK_LEAF);
+    set_voxel_type(x + 1, top, z, BLOCK_LEAF);
+    set_voxel_type(x - 1, top, z, BLOCK_LEAF);
+    set_voxel_type(x, top, z + 1, BLOCK_LEAF);
+    set_voxel_type(x, top, z - 1, BLOCK_LEAF);
+    set_voxel_type(x, top + 1, z, BLOCK_LEAF);
+}
+
+bool world_generate(void)
+{
+    const size_t bytes = (size_t)WORLD_X * WORLD_Y * WORLD_Z;
+    if (g_voxels == NULL) {
+        g_voxels = (uint8_t *)heap_caps_calloc(1, bytes, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
+        if (g_voxels == NULL) {
+            g_voxels = (uint8_t *)heap_caps_calloc(1, bytes, MALLOC_CAP_8BIT);
+        }
+        if (g_voxels == NULL) {
+            ESP_LOGE(TAG, "World allocation failed (%u bytes)", (unsigned)bytes);
+            return false;
+        }
+    } else {
+        memset(g_voxels, 0, bytes);
+    }
+
+    static uint8_t heightMap[WORLD_X][WORLD_Z];
+
+    for (int z = 0; z < WORLD_Z; z++) {
+        for (int x = 0; x < WORLD_X; x++) {
+            int h = column_height(x, z);
+            heightMap[x][z] = (uint8_t)h;
+            for (int y = 0; y < h; y++) {
+                uint8_t bt;
+                if (y == 0)               bt = BLOCK_STONE;   /* bedrock */
+                else if (y == h - 1)      bt = BLOCK_GRASS;
+                else if (y >= h - 4)      bt = BLOCK_DIRT;
+                else                      bt = BLOCK_STONE;
+                set_voxel_type(x, y, z, bt);
+            }
+            /* One water layer where terrain dips below sea level. */
+            if (h <= SEA_LEVEL) {
+                set_voxel_type(x, SEA_LEVEL, z, BLOCK_WATER);
             }
         }
     }
 
-    /* Add a decorative tree, rooted on the actual terrain surface. */
-    {
-        const int tx = 3, tz = 3;
-        int base = 0;
-        while (base < CHUNK_SIZE && chunkData[tx][base][tz] != BLOCK_AIR) base++;
-        if (base >= 1 && base + 3 < CHUNK_SIZE) {
-            chunkData[tx][base][tz]     = BLOCK_WOOD;
-            chunkData[tx][base + 1][tz] = BLOCK_WOOD;
-            chunkData[tx][base + 2][tz] = BLOCK_LEAF;
-            chunkData[tx + 1][base + 2][tz] = BLOCK_LEAF;
-            chunkData[tx - 1][base + 2][tz] = BLOCK_LEAF;
-            chunkData[tx][base + 3][tz] = BLOCK_LEAF;
+    /* Trees: roughly one per 7x7 cell, jittered, only on dry grass. */
+    for (int cz = 0; cz < WORLD_Z; cz += 7) {
+        for (int cx = 0; cx < WORLD_X; cx += 7) {
+            uint32_t h = hash2(cx, cz);
+            if ((h & 3u) == 0) continue;                       /* some empty cells */
+            int x = cx + (int)((h >> 4) % 7u);
+            int z = cz + (int)((h >> 9) % 7u);
+            if (x < 2 || z < 2 || x >= WORLD_X - 2 || z >= WORLD_Z - 2) continue;
+            int top = heightMap[x][z];
+            if (top <= SEA_LEVEL + 1) continue;                /* not on beaches/water */
+            place_tree(x, top, z);
         }
     }
 
-    ESP_LOGI(TAG, "Perlin terrain generated across %dx%dx%d chunk",
-             CHUNK_SIZE, CHUNK_SIZE, CHUNK_SIZE);
+    ESP_LOGI(TAG, "World generated: %dx%dx%d (%u KiB)", WORLD_X, WORLD_Y, WORLD_Z,
+             (unsigned)(bytes / 1024));
+    return true;
+}
+
+void world_get_spawn(float *x, float *y, float *z)
+{
+    int cx = WORLD_X / 2, cz = WORLD_Z / 2;
+    int top = 0;
+    for (int yy = WORLD_Y - 1; yy >= 0; yy--) {
+        if (is_voxel_solid(cx, yy, cz)) { top = yy; break; }
+    }
+    *x = (float)cx;
+    *z = (float)cz;
+    *y = (float)top + 0.5f + 2.0f;   /* top face + a little air */
 }

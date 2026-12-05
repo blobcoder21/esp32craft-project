@@ -83,7 +83,7 @@ static float camera_find_ground(float x, float z, float feetY)
 
     for (int ix = ixMin; ix <= ixMax; ix++) {
         for (int iz = izMin; iz <= izMax; iz++) {
-            for (int iy = 0; iy < CHUNK_SIZE; iy++) {
+            for (int iy = 0; iy < WORLD_Y; iy++) {
                 if (!is_voxel_solid(ix, iy, iz)) continue;
                 float top = (float)iy + 0.5f;
                 /* Ignore anything above the feet (ceilings, tree canopy). */
@@ -177,6 +177,18 @@ void camera_update(void)
         camera_resolve_ground();
     } else {
         cam.onGround = false;
+    }
+
+    /* Keep the camera inside the world (blocks span -0.5 .. SIZE-0.5). */
+    {
+        float lox = -0.5f + cam.halfWidth, hix = (float)WORLD_X - 0.5f - cam.halfWidth;
+        float loz = -0.5f + cam.halfDepth, hiz = (float)WORLD_Z - 0.5f - cam.halfDepth;
+        if (cam.x < lox) cam.x = lox;
+        if (cam.x > hix) cam.x = hix;
+        if (cam.z < loz) cam.z = loz;
+        if (cam.z > hiz) cam.z = hiz;
+        if (cam.y < -0.5f + cam.halfHeight) cam.y = -0.5f + cam.halfHeight;
+        if (cam.y > (float)WORLD_Y + 8.0f)  cam.y = (float)WORLD_Y + 8.0f;
     }
 
     /* Apply velocity damping */
