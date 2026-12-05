@@ -1,0 +1,182 @@
+menu "ESP32-S3 ILI9341 + XPT2046 Touch Test"
+
+    comment "Display (ILI9341) on SPI2_HOST"
+
+    config PIN_NUM_LCD_CS
+        int "LCD chip-select GPIO"
+        range 0 48
+        default 10
+        help
+            ILI9341 CS line.
+
+    config PIN_NUM_LCD_RST
+        int "LCD reset GPIO"
+        range 0 48
+        default 8
+        help
+            ILI9341 RESET line. Set to -1 to tie reset high (no reset pin).
+
+    config PIN_NUM_LCD_DC
+        int "LCD data/command GPIO"
+        range 0 48
+        default 9
+        help
+            ILI9341 DC (register select) line.
+
+    config PIN_NUM_LCD_BL
+        int "LCD backlight GPIO (-1 = not used, wire BL to 3V3 instead)"
+        range -1 48
+        default -1
+        help
+            If your module has a backlight pin not tied to 3V3, set this to the
+            GPIO that drives it. The driver will drive it high at init.
+
+    config PIN_NUM_LCD_MOSI
+        int "LCD MOSI / SDI GPIO"
+        range 0 48
+        default 11
+        help
+            SPI2 MOSI.
+
+    config PIN_NUM_LCD_SCK
+        int "LCD SCK GPIO"
+        range 0 48
+        default 12
+        help
+            SPI2 clock.
+
+    config PIN_NUM_LCD_MISO
+        int "LCD MISO / SDO GPIO"
+        range 0 48
+        default 13
+        help
+            SPI2 MISO (display readback, not strictly required by this test).
+
+    config SPI_LCD_HZ
+        int "Display SPI clock (Hz)"
+        default 40000000
+        help
+            Initial clock per the task requirement. ILI9341 modules typically
+            support up to ~40-60 MHz; reduce if you see corruption.
+
+    config LCD_WIDTH
+        int "Display width in pixels (landscape)"
+        range 1 4096
+        default 320
+        help
+            Active horizontal resolution after rotation.
+
+    config LCD_HEIGHT
+        int "Display height in pixels (landscape)"
+        range 1 4096
+        default 240
+        help
+            Active vertical resolution after rotation.
+
+    comment "Touchscreen (XPT2046) on SPI3_HOST"
+
+    config PIN_NUM_TOUCH_CS
+        int "Touch chip-select GPIO (T_CS)"
+        range 0 48
+        default 17
+        help
+            XPT2046 CS line, on the independent SPI3 controller.
+
+    config PIN_NUM_TOUCH_CLK
+        int "Touch clock GPIO (T_CLK)"
+        range 0 48
+        default 18
+        help
+            SPI3 clock.
+
+    config PIN_NUM_TOUCH_DIN
+        int "Touch data-in GPIO (T_DIN / MOSI)"
+        range 0 48
+        default 16
+        help
+            SPI3 MOSI (controller input).
+
+    config PIN_NUM_TOUCH_DO
+        int "Touch data-out GPIO (T_DO / MISO)"
+        range 0 48
+        default 15
+        help
+            SPI3 MISO (controller output, carries the 12-bit ADC result).
+
+    config PIN_NUM_TOUCH_IRQ
+        int "Touch interrupt GPIO (T_IRQ), active-low"
+        range 0 48
+        default 14
+        help
+            Pulled low by the controller while the screen is touched.
+            This driver polls the pin each loop iteration.
+
+    config SPI_TOUCH_HZ
+        int "Touch SPI clock (Hz)"
+        default 40000000
+        help
+            Initial clock per the task requirement. XPT2046 is typically fine
+            up to a few MHz; 40 MHz is used here as requested but may need
+            reduction on long jumper wires.
+
+    config TOUCH_DEBUG
+        bool "Print raw touch ADC values to console"
+        default n
+        help
+            When enabled, raw X/Y/Z values are printed on each touch. Useful
+            for determining the per-panel calibration constants below.
+
+    comment "Touch calibration (determine per panel, see README/notes)"
+
+    config CAL_X_MIN
+        int "Raw X value at display left edge (x=0)"
+        default 200
+        help
+            Raw 12-bit XPT2046 X reading when touching the left side of the
+            display. Determine with TOUCH_DEBUG.
+
+    config CAL_X_MAX
+        int "Raw X value at display right edge (x=width-1)"
+        default 3800
+        help
+            Raw X reading when touching the right side.
+
+    config CAL_Y_MIN
+        int "Raw Y value at display top edge (y=0)"
+        default 200
+        help
+            Raw Y reading when touching the top side.
+
+    config CAL_Y_MAX
+        int "Raw Y value at display bottom edge (y=height-1)"
+        default 3800
+        help
+            Raw Y reading when touching the bottom side.
+
+    config CAL_SWAP_AXES
+        bool "Swap X and Y axes (panel mounted rotated 90 deg)"
+        default n
+        help
+            Enable if the touch panel is rotated relative to the display so
+            that horizontal finger motion moves the crosshair vertically.
+
+    config CAL_INVERT_X
+        bool "Invert X axis"
+        default n
+        help
+            Enable if left/right are mirrored.
+
+    config CAL_INVERT_Y
+        bool "Invert Y axis"
+        default n
+        help
+            Enable if top/bottom are mirrored.
+
+    config CROSSHAIR_COLOR
+        int "Crosshair RGB565 color (default white = 0xFFFF)"
+        default 65535
+        help
+            RGB565 value of the crosshair. 0xFFFF = white, 0x07E0 = green,
+            0xF800 = red.
+
+endmenu

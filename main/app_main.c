@@ -1,0 +1,98 @@
+/*
+ * ESPcraft - New voxel engine for ESP32-S3 / ESP32-S31
+ * ESP-IDF native entry point (no Arduino dependencies).
+ *
+ * Wires together the native modules under main/:
+ *   display.c   - ILI9341 driver on SPI2 + PSRAM-backed framebuffer
+ *   input.c     - UART0 serial commands (w/a/s/d, b/p, q/e, r/f) + GPIO stubs
+ *   camera.c    - yaw/pitch camera + view-space transform + movement
+ *   world.c     - voxel chunk data, block defs, terrain generation
+ *   renderer.c  - filled voxel face renderer (barycentric, PSRAM FB + z-buffer)
+ */
+
+#include "config.h"
+#include "display.h"
+#include "input.h"
+#include "camera.h"
+#include "world.h"
+#include "renderer.h"
+
+#include "esp_log.h"
+#include "freertos/FreeRTOS.h"
+#include "freertos/task.h"
+
+static const char *TAG = "app_main";
+
+/* Nominal frame delay (~60 FPS target, not guaranteed; actual FPS depends on
+ * render cost and ESP-IDF scheduling). Yields to FreeRTOS so the task
+ * watchdog is fed. */
+#define FRAME_DELAY_MS 16
+
+void app_main(void)
+{
+    ESP_LOGI(TAG, "ESPcraft: Initializing voxel engine for ESP32-S3...");
+
+    /* --- Display (ILI9341 on SPI2) --- */
+    display_init();
+
+    /* Allocate the PSRAM-backed framebuffer + z-buffer. */
+    if (!display_fb_alloc()) {
+        ESP_LOGE(TAG, "FATAL: PSRAM framebuffer allocation failed!");
+        while (1) {
+            vTaskDelay(pdMS_TO_TICKS(100));
+        }
+    }
+
+    /* --- Input (UART0 serial commands + GPIO stubs) --- */
+    input_init();
+
+    /* --- Camera --- */
+    camera_init();
+
+    /* --- Voxel world (pre-baked terrain generation) --- */
+    world_generate();
+
+    /* --- Renderer --- */
+    renderer_init();
+
+    ESP_LOGI(TAG, "Engine ready. Display: %ux%u landscape, PSRAM framebuffer allocated.",
+             g_lcd_width, g_lcd_height);
+
+    /* --- Main loop --- */
+    while (1) {
+        /* Poll input (serial + GPIO stubs). */
+        input_poll();
+
+        /* Apply look deltas (yaw/pitch) from input. */
+        input_look(&cam.yaw, &cam.pitch);
+
+        /* Handle block interaction. */
+        if (input_break_triggered()) {
+            renderer_break_block();
+            input_println("Block broken.");
+        }
+        if (input_place_triggered()) {
+            renderer_place_block();
+            input_println("Block placed.");
+        }
+
+        /* Apply velocity-based movement (X/Z plane). */
+        float vx, vz;
+        input_apply_velocity(&vx, &vz);
+        renderer_set_velocity(vx, vz);
+        camera_update();
+
+        /* Keep player above terrain (simple ground clamp). */
+        if (cam.y < 6.0f) {
+            cam.y = 6.0f;
+        }
+
+        /* Render a frame into the PSRAM framebuffer and flush to the display. */
+        renderer_clear();
+        renderer_render_world();
+        display_fb_flush();
+
+        /* Frame delay. */
+        vTaskDelay(pdMS_TO_TICKS(FRAME_DELAY_MS));
+    }
+}

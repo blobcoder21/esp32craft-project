@@ -1,2 +1,18 @@
-no
-yes
+# ESP-IDF build artefacts
+build/
+sdkconfig
+sdkconfig.old
+
+# Compiled objects / binaries
+*.bin
+*.elf
+*.map
+*.hex
+*.uf2
+
+# Python env / IDE
+.vscode/
+.idea/
+*.swp
+*.pyc
+__pycache__/
