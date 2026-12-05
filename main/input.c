@@ -58,8 +58,8 @@ void input_println(const char *str)
 static void process_key(char c)
 {
     switch (c) {
-        case 'w': case 'W': s_vel_x = -0.2f; break;
-        case 's': case 'S': s_vel_x =  0.2f; break;
+        case 'w': case 'W': s_vel_x =  0.2f; break;
+        case 's': case 'S': s_vel_x = -0.2f; break;
         case 'a': case 'A': s_vel_z = -0.2f; break;
         case 'd': case 'D': s_vel_z =  0.2f; break;
         case 'b': case 'B': s_break_triggered = true; break;

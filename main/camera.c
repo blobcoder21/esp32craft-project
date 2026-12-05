@@ -28,8 +28,8 @@ void camera_update(void)
     float yawRad = cam.yaw * M_PI / 180.0f;
     float dx = cosf(yawRad) * cam.velocityX;
     float dz = sinf(yawRad) * cam.velocityX;
-    float sideX = -sinf(yawRad) * cam.velocityZ;
-    float sideZ = cosf(yawRad) * cam.velocityZ;
+    float sideX = sinf(yawRad) * cam.velocityZ;
+    float sideZ = -cosf(yawRad) * cam.velocityZ;
 
     cam.x += dx + sideX;
     cam.z += dz + sideZ;
