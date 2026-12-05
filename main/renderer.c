@@ -236,9 +236,12 @@ void renderer_render_world(void)
     int x0 = cx - RENDER_DIST, x1 = cx + RENDER_DIST;
     int y0 = cy - RENDER_DIST, y1 = cy + RENDER_DIST;
     int z0 = cz - RENDER_DIST, z1 = cz + RENDER_DIST;
-    if (x0 < 0) x0 = 0;  if (x1 > WORLD_X - 1) x1 = WORLD_X - 1;
-    if (y0 < 0) y0 = 0;  if (y1 > WORLD_Y - 1) y1 = WORLD_Y - 1;
-    if (z0 < 0) z0 = 0;  if (z1 > WORLD_Z - 1) z1 = WORLD_Z - 1;
+    if (x0 < 0) x0 = 0;
+    if (x1 > WORLD_X - 1) x1 = WORLD_X - 1;
+    if (y0 < 0) y0 = 0;
+    if (y1 > WORLD_Y - 1) y1 = WORLD_Y - 1;
+    if (z0 < 0) z0 = 0;
+    if (z1 > WORLD_Z - 1) z1 = WORLD_Z - 1;
     const float maxDistSq = (float)(RENDER_DIST * RENDER_DIST);
 
     for (int z = z0; z <= z1; z++) {
