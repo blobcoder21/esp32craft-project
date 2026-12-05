@@ -76,16 +76,11 @@ void app_main(void)
             input_println("Block placed.");
         }
 
-        /* Apply velocity-based movement (X/Z plane). */
-        float vx, vz;
-        input_apply_velocity(&vx, &vz);
-        renderer_set_velocity(vx, vz);
+        /* Apply velocity-based movement (X/Y/Z) with collision. */
+        float vx, vy, vz;
+        input_apply_velocity(&vx, &vy, &vz);
+        renderer_set_velocity(vx, vz);  /* Renderer only needs horizontal for raycasting */
         camera_update();
-
-        /* Keep player above terrain (simple ground clamp). */
-        if (cam.y < 6.0f) {
-            cam.y = 6.0f;
-        }
 
         /* Render a frame into the PSRAM framebuffer and flush to the display. */
         renderer_clear();

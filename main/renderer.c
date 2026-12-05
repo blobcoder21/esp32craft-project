@@ -23,12 +23,19 @@ static uint16_t *s_zbuf = NULL;   /* kept for display driver; unused: painter's 
 /* Framebuffer pixel access                                                   */
 /* -------------------------------------------------------------------------- */
 
+/* ESP32-S3 is little-endian; ILI9341 expects RGB565 MSB-first (big-endian).
+ * Swap bytes before writing to framebuffer so the flush can send raw data. */
+static inline uint16_t SWAP16(uint16_t c)
+{
+    return (uint16_t)(((c) << 8) | ((c) >> 8));
+}
+
 static inline void fb_put_pixel(int x, int y, uint16_t color)
 {
     if (x < 0 || x >= SCR_W || y < 0 || y >= SCR_H) {
         return;
     }
-    s_fb[(size_t)y * (size_t)SCR_W + (size_t)x] = color;
+    s_fb[(size_t)y * (size_t)SCR_W + (size_t)x] = SWAP16(color);
 }
 
 /* -------------------------------------------------------------------------- */
@@ -59,7 +66,7 @@ static void fill_triangle_fb(int x0, int y0, int x1, int y1, int x2, int y2,
             if (!inside) {
                 continue;
             }
-            s_fb[(size_t)y * (size_t)SCR_W + (size_t)x] = color;
+            s_fb[(size_t)y * (size_t)SCR_W + (size_t)x] = SWAP16(color);
         }
     }
 }
@@ -98,24 +105,24 @@ static void draw_outline(int x0, int y0, int x1, int y1)
 #define FAR_CLIP  100.0f
 
 /* Returns true if the face is completely outside the viewing frustum.
- * A face is culled when ALL 4 vertices lie outside the same frustum plane. */
+ * A face is culled when ALL 4 vertices lie outside the same frustum plane.
+ * Near-plane culling is DISABLED to allow camera inside blocks. */
 static bool frustum_cull(const float viewV[4][3])
 {
     float hx = (float)SCR_W / (2.0f * FOV);
     float hy = (float)SCR_H / (2.0f * FOV);
 
-    int n_out = 0, f_out = 0, l_out = 0, r_out = 0, b_out = 0, t_out = 0;
+    int f_out = 0, l_out = 0, r_out = 0, b_out = 0, t_out = 0;
     for (int i = 0; i < 4; i++) {
         float x = viewV[i][0], y = viewV[i][1], z = viewV[i][2];
-        if (z < NEAR_CLIP) n_out++;
         if (z > FAR_CLIP)  f_out++;
         if (x < -z * hx)   l_out++;
         if (x >  z * hx)   r_out++;
         if (y < -z * hy)   b_out++;
         if (y >  z * hy)   t_out++;
     }
-    return n_out == 4 || f_out == 4 || l_out == 4 ||
-           r_out == 4 || b_out == 4 || t_out == 4;
+    return f_out == 4 || l_out == 4 || r_out == 4 ||
+           b_out == 4 || t_out == 4;
 }
 
 /* -------------------------------------------------------------------------- */
@@ -155,45 +162,24 @@ static void draw_voxel_face(int cx, int cy, int cz, int faceIdx)
         return;
     }
 
-    /* Clip the quad against the near plane (Sutherland-Hodgman, 1 plane) */
-    float poly[8][3];
-    int n = 0;
+    /* Project directly from viewV (no near-plane clipping) */
+    int px[4], py[4];
     for (int i = 0; i < 4; i++) {
-        const float *a = viewV[i];
-        const float *bv = viewV[(i + 1) & 3];
-        bool ain = a[2] >= NEAR_CLIP;
-        bool bin = bv[2] >= NEAR_CLIP;
-        if (ain) {
-            memcpy(poly[n], a, sizeof(float) * 3);
-            n++;
-        }
-        if (ain != bin) {
-            float t = (NEAR_CLIP - a[2]) / (bv[2] - a[2]);
-            poly[n][0] = a[0] + t * (bv[0] - a[0]);
-            poly[n][1] = a[1] + t * (bv[1] - a[1]);
-            poly[n][2] = NEAR_CLIP;
-            n++;
-        }
-    }
-    if (n < 3) {
-        return;
+        /* Handle vertices behind camera: project at near plane */
+        float z = viewV[i][2];
+        if (z <= 0.0f) z = 0.001f;
+        float s = FOV / z;
+        px[i] = (int)(SCR_W / 2 + viewV[i][0] * s);
+        py[i] = (int)(SCR_H / 2 - viewV[i][1] * s);
     }
 
-    /* Project */
-    int px[8], py[8];
-    for (int i = 0; i < n; i++) {
-        float s = FOV / poly[i][2];
-        px[i] = (int)(SCR_W / 2 + poly[i][0] * s);
-        py[i] = (int)(SCR_H / 2 - poly[i][1] * s);
-    }
-
-    /* Fan-triangulate and outline */
-    for (int i = 1; i < n - 1; i++) {
+    /* Fan-triangulate and outline (always 4 vertices now) */
+    for (int i = 1; i < 3; i++) {
         fill_triangle_fb(px[0], py[0], px[i], py[i], px[i + 1], py[i + 1],
                          shadedColor);
     }
-    for (int i = 0; i < n; i++) {
-        draw_outline(px[i], py[i], px[(i + 1) % n], py[(i + 1) % n]);
+    for (int i = 0; i < 4; i++) {
+        draw_outline(px[i], py[i], px[(i + 1) & 3], py[(i + 1) & 3]);
     }
 }
 

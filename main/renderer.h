@@ -18,7 +18,6 @@
  */
 
 #define FOV          64.0f
-#define NEAR_CLIP    0.25f
 
 /* Initialize the renderer (clear framebuffer, etc.). */
 void renderer_init(void);

@@ -15,7 +15,7 @@ const struct BlockDef BLOCK_DEFS[NUM_BLOCK_TYPES] = {
     /* BLOCK_AIR    */ { false, 0x0000, 0, 0 },
     /* BLOCK_STONE  */ { true,  0x7BCF, 1, 1 },   /* gray-blue */
     /* BLOCK_DIRT   */ { true,  0xA52A, 2, 2 },   /* brown */
-    /* BLOCK_GRASS  */ { true,  0x6B4E, 3, 3 },   /* green-brown */
+    /* BLOCK_GRASS  */ { true,  0x07E0, 3, 3 },   /* green */
     /* BLOCK_WATER  */ { false, 0x001F, 4, 4 },   /* blue */
     /* BLOCK_WOOD   */ { true,  0x8B45, 5, 5 },   /* wood brown */
     /* BLOCK_LEAF   */ { true,  0x2D50, 6, 6 },   /* dark green */

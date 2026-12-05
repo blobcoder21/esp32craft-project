@@ -22,6 +22,7 @@ static bool s_place_triggered = false;
 static float s_yaw_delta = 0.0f;
 static float s_pitch_delta = 0.0f;
 static float s_vel_x = 0.0f;
+static float s_vel_y = 0.0f;
 static float s_vel_z = 0.0f;
 
 /* Escape-sequence state machine for arrow keys (ESC [ A/B/C/D) */
@@ -62,12 +63,10 @@ static void process_key(char c)
         case 's': case 'S': s_vel_x = -0.2f; break;
         case 'a': case 'A': s_vel_z = -0.2f; break;
         case 'd': case 'D': s_vel_z =  0.2f; break;
+        case 'q': case 'Q': s_vel_y =  0.2f; break;  /* Up in space */
+        case 'e': case 'E': s_vel_y = -0.2f; break;  /* Down in space */
         case 'b': case 'B': s_break_triggered = true; break;
         case 'p': case 'P': s_place_triggered = true; break;
-        case 'q': case 'Q': s_yaw_delta = -10.0f; break;
-        case 'e': case 'E': s_yaw_delta =  10.0f; break;
-        case 'r': case 'R': s_pitch_delta =  5.0f; break;
-        case 'f': case 'F': s_pitch_delta = -5.0f; break;
         default:
             ESP_LOGD(TAG, "Unknown command: %c", c);
             break;
@@ -98,8 +97,8 @@ static void process_byte(char c)
             switch (c) {
                 case 'A': s_pitch_delta =  5.0f; break;   /* Up arrow    -> look up    */
                 case 'B': s_pitch_delta = -5.0f; break;   /* Down arrow  -> look down  */
-                case 'C': s_yaw_delta =  10.0f; break;    /* Right arrow -> yaw right  */
-                case 'D': s_yaw_delta = -10.0f; break;    /* Left arrow  -> yaw left   */
+                case 'C': s_yaw_delta = -10.0f; break;    /* Right arrow -> yaw right  */
+                case 'D': s_yaw_delta =  10.0f; break;    /* Left arrow  -> yaw left   */
             }
             s_esc_state = ESC_NONE;
             break;
@@ -140,6 +139,7 @@ void input_poll(void)
     s_break_triggered = false;
     s_place_triggered = false;
     s_vel_x = 0.0f;
+    s_vel_y = 0.0f;
     s_vel_z = 0.0f;
 
     /* --- Serial input (non-blocking, USB-CDC) --- */
@@ -158,9 +158,10 @@ void input_poll(void)
     (void)gpio_get_level(GPIO_FORWARD);
 }
 
-void input_apply_velocity(float *vx, float *vz)
+void input_apply_velocity(float *vx, float *vy, float *vz)
 {
     *vx = s_vel_x;
+    *vy = s_vel_y;
     *vz = s_vel_z;
 }
 

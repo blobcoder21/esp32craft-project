@@ -11,10 +11,14 @@
  */
 
 struct Camera {
-    float x, y, z;          /* World position */
+    float x, y, z;          /* World position (center of collision box) */
     float yaw;              /* Horizontal rotation in degrees */
     float pitch;            /* Vertical rotation in degrees */
-    float velocityX, velocityZ;
+    float velocityX, velocityY, velocityZ;
+    float halfWidth;        /* Half-width of collision box (0.5 = 1 block wide) */
+    float halfHeight;       /* Half-height of collision box (0.5 = 1 block tall) */
+    float halfDepth;        /* Half-depth of collision box (0.5 = 1 block deep) */
+    bool onGround;          /* Whether camera is on ground (for jumping) */
 };
 
 extern struct Camera cam;
@@ -22,7 +26,7 @@ extern struct Camera cam;
 /* Initialize camera to default position and angles. */
 void camera_init(void);
 
-/* Apply velocity-based movement (call once per frame). */
+/* Apply velocity-based movement with collision detection (call once per frame). */
 void camera_update(void);
 
 /* Transform a world-space point into view space.
@@ -32,5 +36,11 @@ bool camera_view_transform(float px, float py, float pz,
 
 /* Get the forward view direction vector (for raycasting / block interaction). */
 void camera_get_direction(float *dx, float *dy, float *dz);
+
+/* Check if camera's collision box at given position would intersect solid blocks. */
+bool camera_check_collision(float x, float y, float z);
+
+/* Resolve vertical position to sit on top of highest solid block below. */
+void camera_resolve_ground(void);
 
 #endif /* _CAMERA_H_ */

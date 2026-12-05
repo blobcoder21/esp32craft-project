@@ -10,9 +10,8 @@
  *
  * Commands:
  *   w/a/s/d   - move forward/left/back/right
+ *   q/e       - move up / down (vertical)
  *   b/p       - break / place block
- *   q/e       - yaw left / right
- *   r/f       - pitch up / down
  *   arrow keys - camera: left/right yaw, up/down pitch
  *
  * Ported from espcraft.ino handleSerialInput() + handleGPIOInputStub().
@@ -25,7 +24,7 @@ void input_init(void);
 void input_poll(void);
 
 /* Set camera movement velocity from input state. */
-void input_apply_velocity(float *vx, float *vz);
+void input_apply_velocity(float *vx, float *vy, float *vz);
 
 /* Check if break action was triggered. */
 bool input_break_triggered(void);
