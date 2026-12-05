@@ -196,13 +196,20 @@ void world_generate(void)
         }
     }
 
-    /* Add some decorative trees */
-    chunkData[3][4][3] = BLOCK_WOOD;
-    chunkData[3][5][3] = BLOCK_WOOD;
-    chunkData[3][6][3] = BLOCK_LEAF;
-    chunkData[4][6][3] = BLOCK_LEAF;
-    chunkData[2][6][3] = BLOCK_LEAF;
-    chunkData[3][7][3] = BLOCK_LEAF;
+    /* Add a decorative tree, rooted on the actual terrain surface. */
+    {
+        const int tx = 3, tz = 3;
+        int base = 0;
+        while (base < CHUNK_SIZE && chunkData[tx][base][tz] != BLOCK_AIR) base++;
+        if (base >= 1 && base + 3 < CHUNK_SIZE) {
+            chunkData[tx][base][tz]     = BLOCK_WOOD;
+            chunkData[tx][base + 1][tz] = BLOCK_WOOD;
+            chunkData[tx][base + 2][tz] = BLOCK_LEAF;
+            chunkData[tx + 1][base + 2][tz] = BLOCK_LEAF;
+            chunkData[tx - 1][base + 2][tz] = BLOCK_LEAF;
+            chunkData[tx][base + 3][tz] = BLOCK_LEAF;
+        }
+    }
 
     ESP_LOGI(TAG, "Perlin terrain generated across %dx%dx%d chunk",
              CHUNK_SIZE, CHUNK_SIZE, CHUNK_SIZE);

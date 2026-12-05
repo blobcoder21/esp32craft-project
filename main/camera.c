@@ -46,12 +46,12 @@ bool camera_check_collision(float x, float y, float z)
     float minZ = z - cam.halfDepth + COLLIDE_EPS;
     float maxZ = z + cam.halfDepth - COLLIDE_EPS;
 
-    int ixMin = (int)floorf(minX);
-    int ixMax = (int)floorf(maxX);
-    int iyMin = (int)floorf(minY);
-    int iyMax = (int)floorf(maxY);
-    int izMin = (int)floorf(minZ);
-    int izMax = (int)floorf(maxZ);
+    int ixMin = (int)floorf(minX + 0.5f);
+    int ixMax = (int)floorf(maxX + 0.5f);
+    int iyMin = (int)floorf(minY + 0.5f);
+    int iyMax = (int)floorf(maxY + 0.5f);
+    int izMin = (int)floorf(minZ + 0.5f);
+    int izMax = (int)floorf(maxZ + 0.5f);
 
     for (int ix = ixMin; ix <= ixMax; ix++) {
         for (int iy = iyMin; iy <= iyMax; iy++) {
@@ -74,10 +74,10 @@ static float camera_find_ground(float x, float z, float feetY)
     float minZ = z - cam.halfDepth + COLLIDE_EPS;
     float maxZ = z + cam.halfDepth - COLLIDE_EPS;
 
-    int ixMin = (int)floorf(minX);
-    int ixMax = (int)floorf(maxX);
-    int izMin = (int)floorf(minZ);
-    int izMax = (int)floorf(maxZ);
+    int ixMin = (int)floorf(minX + 0.5f);
+    int ixMax = (int)floorf(maxX + 0.5f);
+    int izMin = (int)floorf(minZ + 0.5f);
+    int izMax = (int)floorf(maxZ + 0.5f);
 
     float highestTop = -1.0f;
 
@@ -85,7 +85,7 @@ static float camera_find_ground(float x, float z, float feetY)
         for (int iz = izMin; iz <= izMax; iz++) {
             for (int iy = 0; iy < CHUNK_SIZE; iy++) {
                 if (!is_voxel_solid(ix, iy, iz)) continue;
-                float top = (float)iy + 1.0f;
+                float top = (float)iy + 0.5f;
                 /* Ignore anything above the feet (ceilings, tree canopy). */
                 if (top > feetY + GROUND_SNAP) continue;
                 if (top > highestTop) highestTop = top;
