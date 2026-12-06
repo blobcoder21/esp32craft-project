@@ -6,6 +6,7 @@
 #include "esp_log.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
+#include "freertos/semphr.h"
 
 #include <string.h>
 
@@ -148,75 +149,78 @@ static void lcd_cmd_data(uint8_t cmd, const void *data, size_t len_bytes)
 /* Async SPI helpers for double-buffered flush (Step 1)                      */
 /* -------------------------------------------------------------------------- */
 
-/* Maximum SPI transaction size in bytes (32KB = 16K pixels for RGB565) */
-#define ASYNC_MAX_CHUNK_BYTES  (32 * 1024)
+/* Async flush: a dedicated task streams the finished framebuffer to the panel
+ * while the main task renders the next frame into the other buffer.
+ *
+ * PSRAM -> SPI: ESP-IDF's spi_master only DMAs from internal DMA-capable RAM
+ * (it silently allocates + copies a bounce buffer for anything else, per
+ * transaction). So we do the copy ourselves into two small internal bounce
+ * buffers and ping-pong them: while one is on the wire the other is refilled.
+ *
+ * Rules that the old code broke:
+ *  - spi_transaction_t objects passed to spi_device_queue_trans() must stay
+ *    valid until spi_device_get_trans_result() returns them (so: static array,
+ *    not stack locals).
+ *  - SPI_TRANS_USE_TXDATA is only for <= 32-bit payloads. Don't set it with tx_buffer.
+ *  - DC must be high for the pixel data after RAMWR.
+ *  - Don't block on completion inside display_fb_flush(), or nothing overlaps. */
 
-/* Context for async flush - holds state for queued transactions */
-typedef struct {
-    uint16_t *fb;              /* Framebuffer being sent */
-    uint16_t w, h;             /* Width and height */
-    int rows_per_chunk;        /* Rows per chunk to fit in ASYNC_MAX_CHUNK_BYTES */
-    int current_row;           /* Current row being sent */
-    int total_chunks;          /* Total number of chunks */
-    int chunks_queued;         /* Number of chunks queued */
-    bool addr_window_sent;     /* Whether address window + RAMWR has been sent */
-} flush_context_t;
+#define FLUSH_ROWS_PER_CHUNK  16          /* 320*2*16 = 10 KB per bounce buffer */
+#define FLUSH_NUM_BOUNCE      2           /* must be <= queue_size */
 
-/* Pre-callback for SPI transaction: set DC high for data transactions (currently unused) */
-#if 0
-static void IRAM_ATTR flush_pre_cb(spi_transaction_t *t)
+static uint16_t        *s_bounce[FLUSH_NUM_BOUNCE];
+static spi_transaction_t s_flush_tx[FLUSH_NUM_BOUNCE];
+static SemaphoreHandle_t s_flush_req  = NULL;   /* main -> flush task: go */
+static SemaphoreHandle_t s_flush_done = NULL;   /* flush task -> main: finished */
+static TaskHandle_t      s_flush_task = NULL;
+
+/* Stream the whole s_fb_front to the panel. Runs on the flush task only. */
+static void flush_front_to_panel(void)
 {
-    flush_context_t *ctx = (flush_context_t *)t->user;
-    if (ctx && !ctx->addr_window_sent) {
-        gpio_set_level(LCD_DC_GPIO, 1);
-    }
-}
-#endif
+    const uint16_t w = g_lcd_width, h = g_lcd_height;
+    const uint16_t *src = s_fb_front;
 
-/* Queue a single chunk of framebuffer data */
-static void queue_flush_chunk(flush_context_t *ctx)
-{
-    int rows_this_chunk = ctx->rows_per_chunk;
-    if (ctx->current_row + rows_this_chunk > ctx->h) {
-        rows_this_chunk = ctx->h - ctx->current_row;
-    }
-
-    size_t bytes_this_chunk = (size_t)ctx->w * rows_this_chunk * sizeof(uint16_t);
-    const uint16_t *data_ptr = &ctx->fb[(size_t)ctx->current_row * ctx->w];
-
-    spi_transaction_t t = {
-        .length = bytes_this_chunk * 8,
-        .tx_buffer = data_ptr,
-        .user = ctx,
-        .flags = SPI_TRANS_USE_TXDATA,  /* No - not using txdata buffer */
-    };
-
-    esp_err_t ret = spi_device_queue_trans(g_lcd_dev, &t, portMAX_DELAY);
-    if (ret != ESP_OK) {
-        ESP_LOGE(TAG, "spi_device_queue_trans failed: %d", ret);
-    }
-    ctx->current_row += rows_this_chunk;
-    ctx->chunks_queued++;
-}
-
-/* Send the address window and RAMWR command (DC=0 for command) */
-static void send_addr_window_and_ramwr(uint16_t x0, uint16_t y0, uint16_t x1, uint16_t y1)
-{
-    display_set_addr_window(x0, y0, x1, y1);
-    gpio_set_level(LCD_DC_GPIO, 0);
+    display_set_addr_window(0, 0, w - 1, h - 1);
     lcd_cmd(ILI9341_RAMWR);
-    /* DC will be set to 1 by pre_cb for subsequent data transactions */
+    gpio_set_level(LCD_DC_GPIO, 1);          /* everything from here is pixel data */
+
+    int in_flight = 0;
+    int chunk = 0;
+    for (uint16_t row = 0; row < h; row += FLUSH_ROWS_PER_CHUNK, chunk++) {
+        uint16_t rows = FLUSH_ROWS_PER_CHUNK;
+        if (row + rows > h) rows = h - row;
+        size_t bytes = (size_t)w * rows * sizeof(uint16_t);
+        int slot = chunk % FLUSH_NUM_BOUNCE;
+
+        /* Slot still owned by the SPI driver? Reclaim the oldest transaction (FIFO). */
+        if (in_flight == FLUSH_NUM_BOUNCE) {
+            spi_transaction_t *done;
+            ESP_ERROR_CHECK(spi_device_get_trans_result(g_lcd_dev, &done, portMAX_DELAY));
+            in_flight--;
+        }
+
+        memcpy(s_bounce[slot], &src[(size_t)row * w], bytes);
+        memset(&s_flush_tx[slot], 0, sizeof(s_flush_tx[slot]));
+        s_flush_tx[slot].length = bytes * 8;
+        s_flush_tx[slot].tx_buffer = s_bounce[slot];
+        ESP_ERROR_CHECK(spi_device_queue_trans(g_lcd_dev, &s_flush_tx[slot], portMAX_DELAY));
+        in_flight++;
+    }
+    while (in_flight > 0) {
+        spi_transaction_t *done;
+        ESP_ERROR_CHECK(spi_device_get_trans_result(g_lcd_dev, &done, portMAX_DELAY));
+        in_flight--;
+    }
 }
 
-/* Wait for all queued transactions to complete */
-static void wait_flush_complete(int expected)
+static void flush_task(void *arg)
 {
-    spi_transaction_t *ret_trans;
-    for (int i = 0; i < expected; i++) {
-        esp_err_t ret = spi_device_get_trans_result(g_lcd_dev, &ret_trans, portMAX_DELAY);
-        if (ret != ESP_OK) {
-            ESP_LOGE(TAG, "spi_device_get_trans_result failed: %d", ret);
-        }
+    (void)arg;
+    while (1) {
+        xSemaphoreTake(s_flush_req, portMAX_DELAY);
+        flush_front_to_panel();
+        s_flush_in_flight = false;
+        xSemaphoreGive(s_flush_done);
     }
 }
 
@@ -299,7 +303,7 @@ void display_init(void)
         .sclk_io_num = LCD_SCK_GPIO,
         .quadwp_io_num = -1,
         .quadhd_io_num = -1,
-        .max_transfer_sz = 32 * 1024,   /* 32 KB for async flush chunks (Step 1) */
+        .max_transfer_sz = (int)g_lcd_width * 16 * 2,   /* one flush chunk (16 rows RGB565) */
         .flags = 0,
         .intr_flags = 0,
     };
@@ -499,58 +503,63 @@ bool display_fb_alloc(void)
         return true;
     }
 
-    /* Allocate front buffer (will become the currently displayed one) */
     s_fb_front = (uint16_t *)heap_caps_malloc(fb_bytes, MALLOC_CAP_SPIRAM);
-    if (s_fb_front == NULL) {
-        ESP_LOGE(TAG, "Failed to allocate %u bytes front framebuffer in PSRAM",
-                 (unsigned)fb_bytes);
+    s_fb_back  = (uint16_t *)heap_caps_malloc(fb_bytes, MALLOC_CAP_SPIRAM);
+    s_zbuf     = (uint16_t *)heap_caps_malloc(fb_bytes, MALLOC_CAP_SPIRAM);
+    size_t bounce_bytes = (size_t)g_lcd_width * FLUSH_ROWS_PER_CHUNK * sizeof(uint16_t);
+    for (int i = 0; i < FLUSH_NUM_BOUNCE; i++) {
+        s_bounce[i] = (uint16_t *)heap_caps_malloc(bounce_bytes, MALLOC_CAP_DMA | MALLOC_CAP_INTERNAL);
+    }
+
+    bool ok = s_fb_front && s_fb_back && s_zbuf;
+    for (int i = 0; i < FLUSH_NUM_BOUNCE; i++) ok = ok && s_bounce[i];
+    if (!ok) {
+        ESP_LOGE(TAG, "Framebuffer / bounce allocation failed");
+        display_fb_free();
         return false;
     }
 
-    /* Allocate back buffer (will be drawn into) */
-    s_fb_back = (uint16_t *)heap_caps_malloc(fb_bytes, MALLOC_CAP_SPIRAM);
-    if (s_fb_back == NULL) {
-        ESP_LOGE(TAG, "Failed to allocate %u bytes back framebuffer in PSRAM",
-                 (unsigned)fb_bytes);
-        heap_caps_free(s_fb_front);
-        s_fb_front = NULL;
-        return false;
-    }
-
-    /* Write zeros to padding to catch out-of-bound writes during testing */
     memset(s_fb_front, 0, fb_bytes);
     memset(s_fb_back, 0, fb_bytes);
 
-    s_zbuf = (uint16_t *)heap_caps_malloc(fb_bytes, MALLOC_CAP_SPIRAM);
-    if (s_zbuf == NULL) {
-        ESP_LOGE(TAG, "Failed to allocate %u bytes z-buffer in PSRAM",
-                 (unsigned)fb_bytes);
-        heap_caps_free(s_fb_front);
-        heap_caps_free(s_fb_back);
-        s_fb_front = NULL;
-        s_fb_back = NULL;
+    s_flush_req  = xSemaphoreCreateBinary();
+    s_flush_done = xSemaphoreCreateBinary();
+    if (!s_flush_req || !s_flush_done) {
+        ESP_LOGE(TAG, "Failed to create flush semaphores");
+        display_fb_free();
+        return false;
+    }
+    xSemaphoreGive(s_flush_done);            /* nothing in flight yet */
+
+    /* Pinned to core 0: the SPI interrupt is allocated on the core that called
+     * display_init() (app_main), so keep the flush task next to it. */
+    if (xTaskCreatePinnedToCore(flush_task, "lcd_flush", 4096, NULL, 5,
+                                &s_flush_task, 0) != pdPASS) {
+        ESP_LOGE(TAG, "Failed to create flush task");
+        display_fb_free();
         return false;
     }
 
-    ESP_LOGI(TAG, "Allocated double-buffered framebuffers (%u bytes each) + z-buffer in PSRAM (%ux%u)",
-             (unsigned)fb_bytes, g_lcd_width, g_lcd_height);
+    ESP_LOGI(TAG, "Double-buffered framebuffers (%u bytes each) + z-buffer in PSRAM (%ux%u), %u-byte DMA bounce x%d",
+             (unsigned)fb_bytes, g_lcd_width, g_lcd_height, (unsigned)bounce_bytes, FLUSH_NUM_BOUNCE);
     return true;
 }
 
 void display_fb_free(void)
 {
-    if (s_fb_front != NULL) {
-        heap_caps_free(s_fb_front);
-        s_fb_front = NULL;
+    if (s_flush_task) {
+        vTaskDelete(s_flush_task);
+        s_flush_task = NULL;
     }
-    if (s_fb_back != NULL) {
-        heap_caps_free(s_fb_back);
-        s_fb_back = NULL;
+    if (s_flush_req)  { vSemaphoreDelete(s_flush_req);  s_flush_req = NULL; }
+    if (s_flush_done) { vSemaphoreDelete(s_flush_done); s_flush_done = NULL; }
+    for (int i = 0; i < FLUSH_NUM_BOUNCE; i++) {
+        if (s_bounce[i]) { heap_caps_free(s_bounce[i]); s_bounce[i] = NULL; }
     }
-    if (s_zbuf != NULL) {
-        heap_caps_free(s_zbuf);
-        s_zbuf = NULL;
-    }
+    if (s_fb_front) { heap_caps_free(s_fb_front); s_fb_front = NULL; }
+    if (s_fb_back)  { heap_caps_free(s_fb_back);  s_fb_back = NULL; }
+    if (s_zbuf)     { heap_caps_free(s_zbuf);     s_zbuf = NULL; }
+    s_flush_in_flight = false;
 }
 
 bool display_fb_is_flushing(void)
@@ -558,10 +567,10 @@ bool display_fb_is_flushing(void)
     return s_flush_in_flight;
 }
 
+/* The buffer to draw into. It is never the one being sent: display_fb_flush()
+ * waits for the previous transfer before it swaps. */
 uint16_t *display_fb_get(void)
 {
-    /* In Step 1, flush completes synchronously before returning.
-     * No need to wait; just return the current back buffer. */
     return s_fb_back;
 }
 
@@ -593,81 +602,50 @@ void display_zbuf_clear(void)
     }
 }
 
-/* Async flush of the full framebuffer using double-buffering */
-static void fb_flush_window_async(uint16_t x0, uint16_t y0, uint16_t x1, uint16_t y1)
-{
-    if (s_fb_front == NULL) {
-        return;
-    }
-
-    uint16_t w = x1 - x0 + 1;
-    uint16_t h = y1 - y0 + 1;
-
-    /* Calculate how many rows fit in our max chunk size */
-    int rows_per_chunk = ASYNC_MAX_CHUNK_BYTES / (w * sizeof(uint16_t));
-    if (rows_per_chunk < 1) rows_per_chunk = 1;
-
-    flush_context_t ctx = {
-        .fb = s_fb_front,
-        .w = w,
-        .h = h,
-        .rows_per_chunk = rows_per_chunk,
-        .current_row = 0,
-        .total_chunks = (h + rows_per_chunk - 1) / rows_per_chunk,
-        .chunks_queued = 0,
-        .addr_window_sent = false,
-    };
-
-    /* Send address window + RAMWR command */
-    send_addr_window_and_ramwr(x0, y0, x1, y1);
-    ctx.addr_window_sent = true;
-
-    /* Queue all chunks */
-    while (ctx.current_row < h) {
-        queue_flush_chunk(&ctx);
-    }
-
-    /* Wait for all transfers to complete */
-    wait_flush_complete(ctx.chunks_queued);
-
-    /* Swap buffers: front becomes back, back becomes front */
-    uint16_t *temp = s_fb_front;
-    s_fb_front = s_fb_back;
-    s_fb_back = temp;
-
-    s_flush_in_flight = false;  /* Flush complete, buffers swapped */
-}
-
+/* Hand the finished back buffer to the flush task and return immediately.
+ * Blocks only if the PREVIOUS flush is still running (i.e. rendering was
+ * faster than the SPI link), which also guarantees the next draw buffer is idle. */
 void display_fb_flush(void)
 {
-    fb_flush_window_async(0, 0, g_lcd_width - 1, g_lcd_height - 1);
+    if (s_fb_back == NULL) {
+        return;
+    }
+    xSemaphoreTake(s_flush_done, portMAX_DELAY);
+
+    uint16_t *tmp = s_fb_front;      /* swap: finished frame -> front (sent), old front -> back (drawn into) */
+    s_fb_front = s_fb_back;
+    s_fb_back = tmp;
+
+    s_flush_in_flight = true;
+    xSemaphoreGive(s_flush_req);
 }
 
+/* Synchronous partial flush of the last completed frame (not double-buffered). */
 void display_fb_flush_rect(uint16_t x0, uint16_t y0, uint16_t x1, uint16_t y1)
 {
-    if (x0 >= g_lcd_width || y0 >= g_lcd_height) {
+    if (s_fb_front == NULL || x0 >= g_lcd_width || y0 >= g_lcd_height) {
         return;
     }
     if (x1 >= g_lcd_width) x1 = g_lcd_width - 1;
     if (y1 >= g_lcd_height) y1 = g_lcd_height - 1;
-    /* For rect flush, use synchronous path (not double-buffered) */
-    if (s_fb_front != NULL) {
-        uint16_t w = x1 - x0 + 1;
-        uint16_t h = y1 - y0 + 1;
-        size_t row_bytes = (size_t)w * sizeof(uint16_t);
 
-        display_set_addr_window(x0, y0, x1, y1);
-        gpio_set_level(LCD_DC_GPIO, 0);
-        lcd_cmd(ILI9341_RAMWR);
-        gpio_set_level(LCD_DC_GPIO, 1);
+    xSemaphoreTake(s_flush_done, portMAX_DELAY);   /* flush task must be idle */
 
-        for (uint16_t row = 0; row < h; row++) {
-            const uint16_t *row_ptr = &s_fb_front[(size_t)(y0 + row) * (size_t)g_lcd_width + x0];
-            spi_transaction_t t = {
-                .length = row_bytes * 8,
-                .tx_buffer = row_ptr,
-            };
-            ESP_ERROR_CHECK(spi_device_polling_transmit(g_lcd_dev, &t));
-        }
+    uint16_t w = x1 - x0 + 1;
+    uint16_t h = y1 - y0 + 1;
+    size_t row_bytes = (size_t)w * sizeof(uint16_t);
+
+    display_set_addr_window(x0, y0, x1, y1);
+    lcd_cmd(ILI9341_RAMWR);
+    gpio_set_level(LCD_DC_GPIO, 1);
+    for (uint16_t row = 0; row < h; row++) {
+        /* polling transmit from PSRAM goes through the driver's bounce path; fine for rare partial updates */
+        spi_transaction_t t = {
+            .length = row_bytes * 8,
+            .tx_buffer = &s_fb_front[(size_t)(y0 + row) * (size_t)g_lcd_width + x0],
+        };
+        ESP_ERROR_CHECK(spi_device_polling_transmit(g_lcd_dev, &t));
     }
+
+    xSemaphoreGive(s_flush_done);
 }
