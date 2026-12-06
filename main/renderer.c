@@ -387,106 +387,51 @@ int s_worker_y_max = 0;
 static volatile bool s_worker_running = false;
 
 /* -------------------------------------------------------------------------- */
-/* Step 3: Task Queue for Work-Stealing Rendering                             */
+/* Face task list, shared READ-ONLY by both cores                             */
 /* -------------------------------------------------------------------------- */
+/* Core 0 builds and sorts the list far-to-near, then BOTH cores walk the whole
+ * list in the same order, each clipped to its own screen rows. (A pop-from-queue
+ * scheme can't work here: every face has to be drawn by both cores, because a
+ * face can span the split line, so popping gives each face to only one half.) */
 
-/* Task queue size - power of 2 for fast modulo */
-#define TASK_QUEUE_SIZE 1024
-#define TASK_QUEUE_MASK (TASK_QUEUE_SIZE - 1)
+static RenderTask *s_tasks = NULL;
+static int s_task_count = 0;
 
-/* PSRAM-allocated task queue (allocated in render_task_queue_init) */
-static RenderTask *s_task_queue = NULL;
-static volatile int s_task_head = 0;  /* Producer index (core 0) */
-static volatile int s_task_tail = 0;  /* Consumer index (both cores) */
-static volatile bool s_task_queue_done = false;  /* All tasks pushed */
+/* Kept for header compatibility; no queue any more. */
+void render_task_queue_init(void) {}
+void render_task_queue_push_batch(const RenderTask *tasks, int count) { (void)tasks; (void)count; }
 
-void render_task_queue_init(void)
+static void draw_task_range(int y_min, int y_max)
 {
-    if (s_task_queue == NULL) {
-        s_task_queue = heap_caps_malloc(sizeof(RenderTask) * TASK_QUEUE_SIZE, MALLOC_CAP_SPIRAM);
-        if (s_task_queue == NULL) {
-            ESP_LOGE(TAG, "Failed to allocate task queue in PSRAM!");
-        }
+    for (int i = 0; i < s_task_count; i++) {
+        const RenderTask *t = &s_tasks[i];
+        draw_voxel_face_range(t->vx, t->vy, t->vz, t->face, y_min, y_max);
     }
-    s_task_head = 0;
-    s_task_tail = 0;
-    s_task_queue_done = false;
 }
 
-/* Try to pop a task from the queue. Returns true if task was popped. */
-static inline bool task_queue_pop(RenderTask *out_task)
-{
-    int tail = s_task_tail;
-    int head = s_task_head;
-
-    if (tail == head) {
-        if (s_task_queue_done) {
-            return false;  /* Queue empty and no more tasks coming */
-        }
-        /* Queue empty but producer may add more - caller should retry */
-        return false;
-    }
-
-    *out_task = s_task_queue[tail & TASK_QUEUE_MASK];
-
-    /* Memory barrier to ensure task is read before updating tail */
-    __sync_synchronize();
-    s_task_tail = tail + 1;
-    return true;
-}
-
-/* Push a batch of tasks to the queue (core 0 only) */
-void render_task_queue_push_batch(const RenderTask *tasks, int count)
-{
-    for (int i = 0; i < count; i++) {
-        int head = s_task_head;
-        int tail = s_task_tail;
-
-        /* Wait if queue is full */
-        while (head - tail >= TASK_QUEUE_SIZE) {
-            /* Spin wait - in practice queue should be large enough */
-            tail = s_task_tail;
-        }
-
-        s_task_queue[head & TASK_QUEUE_MASK] = tasks[i];
-
-        /* Memory barrier to ensure task is written before updating head */
-        __sync_synchronize();
-        s_task_head = head + 1;
-    }
-
-    /* Signal that all tasks have been pushed */
-    s_task_queue_done = true;
-}
-
-/* Worker task for core 1 - processes tasks from queue (Step 3) */
+/* Worker task for core 1: draws the bottom half when signalled. */
 void renderer_worker_task(void *arg)
 {
+    (void)arg;
     while (1) {
-        /* Wait for signal from core 0 */
         xSemaphoreTake(s_worker_sem, portMAX_DELAY);
-
-        /* Set thread-local y-range for clipping */
         set_y_range(s_worker_y_min, s_worker_y_max);
-        s_fb = display_fb_get();  /* Re-fetch framebuffer */
-
-        /* Process tasks from queue until empty and done */
-        while (1) {
-            RenderTask task;
-            if (task_queue_pop(&task)) {
-                draw_voxel_face_range(task.vx, task.vy, task.vz, task.face,
-                                      s_worker_y_min, s_worker_y_max);
-            } else if (s_task_queue_done) {
-                break;  /* Queue empty and no more tasks coming */
-            } else {
-                /* Queue temporarily empty, yield and retry */
-                taskYIELD();
-            }
-        }
-
-        /* Signal completion to core 0 */
+        s_fb = display_fb_get();
+        draw_task_range(s_worker_y_min, s_worker_y_max);
         xSemaphoreGive(s_worker_done_sem);
     }
+}
+
+/* Far-to-near, with a deterministic tie-break so equal distances don't swap
+ * order between frames (that shows up as flicker). */
+static int cmp_task_far_first(const void *pa, const void *pb)
+{
+    const RenderTask *a = (const RenderTask *)pa, *b = (const RenderTask *)pb;
+    if (a->dist_sq != b->dist_sq) return (a->dist_sq < b->dist_sq) ? 1 : -1;
+    if (a->vz != b->vz) return a->vz - b->vz;
+    if (a->vy != b->vy) return a->vy - b->vy;
+    if (a->vx != b->vx) return a->vx - b->vx;
+    return (int)a->face - (int)b->face;
 }
 
 /* Phase A: Build and sort the draw list (core 0) */
@@ -506,13 +451,17 @@ void renderer_build_draw_list(void)
 
     s_draw_count = 0;
 
-    /* Task queue for Step 3 work-stealing - allocate from PSRAM */
-    RenderTask *task_batch = heap_caps_malloc(sizeof(RenderTask) * MAX_DRAW_LIST * 6, MALLOC_CAP_SPIRAM);
-    if (task_batch == NULL) {
-        ESP_LOGE(TAG, "Failed to allocate task_batch in PSRAM!");
-        s_draw_count = 0;
-        return;
+    /* Task list lives in PSRAM, allocated once. */
+    if (s_tasks == NULL) {
+        s_tasks = heap_caps_malloc(sizeof(RenderTask) * MAX_DRAW_LIST * 6, MALLOC_CAP_SPIRAM);
+        if (s_tasks == NULL) {
+            ESP_LOGE(TAG, "Failed to allocate task list in PSRAM!");
+            s_draw_count = 0;
+            s_task_count = 0;
+            return;
+        }
     }
+    RenderTask *task_batch = s_tasks;
     int task_count = 0;
 
     int cx = (int)roundf(cam.x), cy = (int)roundf(cam.y), cz = (int)roundf(cam.z);
@@ -589,26 +538,8 @@ list_full:
 #endif
     qsort(s_draw_list, (size_t)s_draw_count, sizeof(VoxelDraw), cmp_far_first);
 
-    /* Step 3: Sort tasks by distance (far to near for painter's algorithm) */
-    if (task_count > 1) {
-        /* Simple bubble sort for small arrays - could use qsort with custom comparator */
-        for (int i = 0; i < task_count - 1; i++) {
-            for (int j = 0; j < task_count - i - 1; j++) {
-                if (task_batch[j].dist_sq < task_batch[j + 1].dist_sq) {
-                    RenderTask tmp = task_batch[j];
-                    task_batch[j] = task_batch[j + 1];
-                    task_batch[j + 1] = tmp;
-                }
-            }
-        }
-    }
-
-    /* Initialize and push tasks to queue */
-    render_task_queue_init();
-    render_task_queue_push_batch(task_batch, task_count);
-
-    /* Free the temporary task batch */
-    heap_caps_free(task_batch);
+    qsort(task_batch, (size_t)task_count, sizeof(RenderTask), cmp_task_far_first);
+    s_task_count = task_count;
 
 #ifdef CONFIG_DEBUG_TIMING
     int64_t tm2 = esp_timer_get_time();
@@ -669,22 +600,12 @@ void renderer_render_world(void)
     renderer_render_draw_list_range(0, SCR_H);
 }
 
-/* Process tasks from queue (used by both cores in Step 3) */
+/* Core 0's share of the frame (top rows). */
 void render_task_process_queue(int y_min, int y_max)
 {
     set_y_range(y_min, y_max);
     s_fb = display_fb_get();
-
-    while (1) {
-        RenderTask task;
-        if (task_queue_pop(&task)) {
-            draw_voxel_face_range(task.vx, task.vy, task.vz, task.face, y_min, y_max);
-        } else if (s_task_queue_done) {
-            break;
-        } else {
-            taskYIELD();
-        }
-    }
+    draw_task_range(y_min, y_max);
 }
 
 void renderer_init(void)
