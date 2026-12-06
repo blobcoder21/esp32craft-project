@@ -3,6 +3,7 @@
 #include "world.h"
 #include "display.h"
 #include "config.h"
+#include "timing.h"
 
 #include "esp_log.h"
 #include "math.h"
@@ -255,8 +256,16 @@ static int cmp_far_first(const void *a, const void *b)
     return (da < db) - (da > db);
 }
 
+#ifdef CONFIG_DEBUG_TIMING
+struct RenderStats g_render_stats;
+#endif
+
 void renderer_render_world(void)
 {
+#ifdef CONFIG_DEBUG_TIMING
+    int64_t tm0 = esp_timer_get_time();
+    int facesDrawn = 0;
+#endif
     if (s_fb == NULL || s_zbuf == NULL || g_voxels == NULL) {
         ESP_LOGE(TAG, "Framebuffer or world not allocated");
         return;
@@ -305,7 +314,14 @@ void renderer_render_world(void)
         }
     }
 list_full:
+#ifdef CONFIG_DEBUG_TIMING
+    int64_t tm1 = esp_timer_get_time();
+#endif
     qsort(drawList, (size_t)drawCount, sizeof(VoxelDraw), cmp_far_first);
+
+#ifdef CONFIG_DEBUG_TIMING
+    int64_t tm2 = esp_timer_get_time();
+#endif
 
     /* Draw visible faces */
     for (int i = 0; i < drawCount; i++) {
@@ -335,8 +351,19 @@ list_full:
             }
 
             draw_voxel_face(vx, vy, vz, f);
+#ifdef CONFIG_DEBUG_TIMING
+            facesDrawn++;
+#endif
         }
     }
+
+#ifdef CONFIG_DEBUG_TIMING
+    g_render_stats.buildUs  = tm1 - tm0;
+    g_render_stats.sortUs   = tm2 - tm1;
+    g_render_stats.rasterUs = esp_timer_get_time() - tm2;
+    g_render_stats.voxels   = drawCount;
+    g_render_stats.faces    = facesDrawn;
+#endif
 }
 
 /* -------------------------------------------------------------------------- */

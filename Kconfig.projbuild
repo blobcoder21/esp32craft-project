@@ -179,4 +179,13 @@ menu "ESP32-S3 ILI9341 + XPT2046 Touch Test"
             RGB565 value of the crosshair. 0xFFFF = white, 0x07E0 = green,
             0xF800 = red.
 
+    config DEBUG_TIMING
+        bool "Print per-stage frame timing to the console"
+        default n
+        help
+            Every 60 frames, log average milliseconds spent in input, physics,
+            world render (draw-list build / sort / raster) and the SPI flush,
+            plus FPS and how many voxels/faces were drawn. Costs a few
+            esp_timer_get_time() calls per frame.
+
 endmenu

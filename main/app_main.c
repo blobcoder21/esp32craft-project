@@ -16,6 +16,7 @@
 #include "camera.h"
 #include "world.h"
 #include "renderer.h"
+#include "timing.h"
 
 #include "esp_log.h"
 #include "freertos/FreeRTOS.h"
@@ -66,6 +67,8 @@ void app_main(void)
 
     /* --- Main loop --- */
     while (1) {
+        TIMING_FRAME_BEGIN();
+
         /* Poll input (serial + GPIO stubs). */
         input_poll();
 
@@ -82,20 +85,26 @@ void app_main(void)
             input_println("Block placed.");
         }
 
+        TIMING_MARK(T_INPUT);
+
         /* Apply velocity-based movement (X/Y/Z) with collision. */
         float vx, vy, vz;
         input_apply_velocity(&vx, &vy, &vz);
         renderer_set_velocity(vx, vz);  /* Renderer only needs horizontal for raycasting */
         cam.velocityY = vy;             /* Apply vertical velocity to camera */
         camera_update();
+        TIMING_MARK(T_PHYSICS);
 
         /* Render a frame into the PSRAM framebuffer and flush to the display. */
         renderer_clear();
         renderer_render_world();
         renderer_draw_crosshair();
+        TIMING_MARK(T_RENDER);
         display_fb_flush();
+        TIMING_MARK(T_FLUSH);
 
         /* Frame delay. */
         vTaskDelay(pdMS_TO_TICKS(FRAME_DELAY_MS));
+        TIMING_FRAME_END();
     }
 }
