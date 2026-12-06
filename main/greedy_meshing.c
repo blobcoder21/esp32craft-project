@@ -151,7 +151,6 @@ static void greedy_mesh_slice(GreedyMesh *mesh, int slice_coord, int face,
                               int dim_u, int dim_v,
                               uint8_t *mask)
 {
-    const int *normal = FACE_NORMALS[face];
     const int u_axis = FACE_U_AXIS[face];
     const int v_axis = FACE_V_AXIS[face];
     const int w_axis = 3 - u_axis - v_axis;
@@ -200,13 +199,10 @@ static void greedy_mesh_slice(GreedyMesh *mesh, int slice_coord, int face,
             int qy = coords[1];
             int qz = coords[2];
 
-            /* Quad extends w in u direction, h in v direction */
-            int qu[3] = {0, 0, 0};
-            int qv[3] = {0, 0, 0};
-            qu[u_axis] = w;
-            qv[v_axis] = h;
-
-            /* Quad minimum corner is at (qx, qy, qz) - the voxel coordinates */
+            /* Quad minimum corner is at (qx, qy, qz) - the voxel coordinates.
+             * Geometry is camera-independent; dist_sq is computed per-frame by
+             * greedy_mesh_resort_for_camera() using the current camera position,
+             * so the sort never goes stale as the camera moves. */
             GreedyQuad *quad = &mesh->quads[mesh->count];
             quad->x = qx;
             quad->y = qy;
@@ -215,16 +211,7 @@ static void greedy_mesh_slice(GreedyMesh *mesh, int slice_coord, int face,
             quad->h = h;
             quad->face = face;
             quad->block_type = block_type;
-
-            /* Compute distance for sorting (use center of the face) */
-            float fx = qx + 0.5f * normal[0] + 0.5f * qu[0];
-            float fy = qy + 0.5f * normal[1] + 0.5f * qv[1];
-            float fz = qz + 0.5f * normal[2];
-
-            float dx = fx - cam.x;
-            float dy = fy - cam.y;
-            float dz = fz - cam.z;
-            quad->dist_sq = dx*dx + dy*dy + dz*dz;
+            quad->dist_sq = 0.0f;
 
             mesh->count++;
 
@@ -283,14 +270,55 @@ void greedy_mesh_build_into(GreedyMesh *mesh)
         }
     }
 
-    /* Sort quads back-to-front for painter's algorithm */
-    qsort(mesh->quads, mesh->count, sizeof(GreedyQuad),
-          greedy_quad_compare);
-
     mesh->build_time_us = esp_timer_get_time() - start;
 
     ESP_LOGI(TAG, "Built greedy mesh: %d quads in %lld us",
              mesh->count, (long long)mesh->build_time_us);
+}
+
+/* Recompute every quad's distance from the camera and sort the mesh
+ * far-to-near for the painter's algorithm.
+ *
+ * The generated geometry (position, size, face) is independent of the camera;
+ * only the painter order depends on it. This is called by Core 0 once per
+ * frame, before either core reads the mesh, so the read buffer is never
+ * modified by Core 1 and the sort is never stale as the camera moves. */
+void greedy_mesh_resort_for_camera(GreedyMesh *mesh, float cx, float cy, float cz)
+{
+    if (mesh == NULL || mesh->count == 0) {
+        return;
+    }
+
+    for (int i = 0; i < mesh->count; i++) {
+        GreedyQuad *q = &mesh->quads[i];
+        const int *normal = FACE_NORMALS[q->face];
+        const int u_axis = FACE_U_AXIS[q->face];
+        const int v_axis = FACE_V_AXIS[q->face];
+
+        /* Extent vectors: w along u, h along v (voxels). */
+        int qu[3] = { 0, 0, 0 };
+        int qv[3] = { 0, 0, 0 };
+        qu[u_axis] = q->w;
+        qv[v_axis] = q->h;
+
+        /* Actual geometric centre of the quad:
+         * centre = base_position + normal*0.5 + u*(w*0.5) + v*(h*0.5) */
+        float fx = (float)q->x + 0.5f * normal[0]
+                 + 0.5f * (float)qu[0] + 0.5f * (float)qv[0];
+        float fy = (float)q->y + 0.5f * normal[1]
+                 + 0.5f * (float)qu[1] + 0.5f * (float)qv[1];
+        float fz = (float)q->z + 0.5f * normal[2]
+                 + 0.5f * (float)qu[2] + 0.5f * (float)qv[2];
+
+        float dx = fx - cx;
+        float dy = fy - cy;
+        float dz = fz - cz;
+        q->dist_sq = dx * dx + dy * dy + dz * dz;
+    }
+
+    /* Sort far-to-near; deterministic tie-break on face index avoids flicker
+     * when two quads are equidistant from the camera. */
+    qsort(mesh->quads, mesh->count, sizeof(GreedyQuad), greedy_quad_compare);
 }
 
 /* Draw a single greedy quad (similar to draw_voxel_face but for merged quads) */

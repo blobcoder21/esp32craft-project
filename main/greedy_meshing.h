@@ -63,6 +63,14 @@ void greedy_mesh_build(void);
  * the front buffer. Does not touch the global g_greedy_mesh. */
 void greedy_mesh_build_into(GreedyMesh *mesh);
 
+/* Recompute every quad's distance from the given camera position and sort the
+ * mesh far-to-near for the painter's algorithm.
+ *
+ * Geometry is camera-independent; only the painter order depends on the camera.
+ * Call this on Core 0 once per frame, before either core reads the mesh, so the
+ * read buffer is never modified by Core 1 and the sort is never stale. */
+void greedy_mesh_resort_for_camera(GreedyMesh *mesh, float cx, float cy, float cz);
+
 /* Check if a face is exposed (visible) from a given voxel to its neighbor.
  * Considers block type compatibility for merging. */
 bool greedy_face_exposed(uint8_t self, uint8_t neighbor);

@@ -133,6 +133,17 @@ void app_main(void)
         /* Split screen for load balancing: core 1 renders bottom half, core 0 renders top half */
         int half_h = g_lcd_height / 2;
 
+        /* Core 0: recalculate painter order for the greedy read mesh using the
+         * current camera position and sort far-to-near. Geometry is
+         * camera-independent (rebuilt only when the world changes), but the
+         * sort key depends on the camera, so it must be refreshed every frame.
+         * This completes before Core 1 is signalled and before Core 0 renders,
+         * so neither core ever reads a stale or unsorted mesh. Core 1 only
+         * reads the read buffer and builds the write buffer concurrently. */
+        if (renderer_get_mode() == RENDER_MODE_GREEDY) {
+            greedy_mesh_resort_for_camera(&g_greedy_mesh, cam.x, cam.y, cam.z);
+        }
+
         /* Signal worker (core 1) to process task queue for bottom half */
         s_worker_y_min = half_h;
         s_worker_y_max = g_lcd_height;
