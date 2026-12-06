@@ -19,8 +19,19 @@
 #include "timing.h"
 
 #include "esp_log.h"
+#include "esp_timer.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
+#include "freertos/semphr.h"
+
+/* Worker semaphores and y-range (defined in renderer.c) */
+extern SemaphoreHandle_t s_worker_sem;
+extern SemaphoreHandle_t s_worker_done_sem;
+extern int s_worker_y_min;
+extern int s_worker_y_max;
+
+/* Enable timing instrumentation (for Step 0) */
+#define INST_ENABLE_TIMING 1
 
 static const char *TAG = "app_main";
 
@@ -96,12 +107,57 @@ void app_main(void)
         TIMING_MARK(T_PHYSICS);
 
         /* Render a frame into the PSRAM framebuffer and flush to the display. */
+        int64_t t_clear_start = esp_timer_get_time();
         renderer_clear();
-        renderer_render_world();
+        int64_t t_render_start = esp_timer_get_time();
+
+        /* Step 3: Task queue work-stealing pipeline */
+        renderer_build_draw_list();  /* Phase A: Build, sort & create tasks (core 0) */
+
+        /* Split screen for load balancing: core 1 renders bottom half, core 0 renders top half */
+        int half_h = g_lcd_height / 2;
+
+        /* Signal worker (core 1) to process task queue for bottom half */
+        s_worker_y_min = half_h;
+        s_worker_y_max = g_lcd_height;
+        xSemaphoreGive(s_worker_sem);
+
+        /* Core 0 processes task queue for top half */
+        render_task_process_queue(0, half_h);
+
+        /* Wait for worker to complete bottom half */
+        xSemaphoreTake(s_worker_done_sem, portMAX_DELAY);
+
         renderer_draw_crosshair();
         TIMING_MARK(T_RENDER);
-        display_fb_flush();
+        int64_t t_flush_start = esp_timer_get_time();
+        display_fb_flush();  /* Async transfer, waits for completion, swaps buffers */
+        int64_t t_flush_end = esp_timer_get_time();
         TIMING_MARK(T_FLUSH);
+
+        (void)t_clear_start;
+        (void)t_render_start;
+        (void)t_flush_start;
+        (void)t_flush_end;
+
+        /* Log timing every 60 frames (Step 0 instrumentation) */
+#ifdef CONFIG_DEBUG_TIMING
+        if ((s_tm.frames + 1) % 60 == 0) {
+            int64_t clear_us = t_render_start - t_clear_start;
+            int64_t render_us = t_flush_start - t_render_start;
+            int64_t flush_us = t_flush_end - t_flush_start;
+            int64_t total_us = t_flush_end - t_clear_start;
+            int fps = (int)(1000000.0 / total_us);  /* approximate FPS */
+            ESP_LOGI("timing",
+                     "Step0/Inv[%d] - clear %ldus, render %ldus, flush %ldus, total %ldus (≈%d FPS)",
+                     s_tm.frames,
+                     clear_us,
+                     render_us,
+                     flush_us,
+                     total_us,
+                     fps);
+        }
+#endif
 
         /* Frame delay. */
         vTaskDelay(pdMS_TO_TICKS(FRAME_DELAY_MS));

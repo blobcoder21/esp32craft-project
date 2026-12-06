@@ -60,6 +60,9 @@ bool display_fb_alloc(void);
 /* Free the PSRAM framebuffer and z-buffer. */
 void display_fb_free(void);
 
+/* Check if a flush is in flight (reads volatile, no update needed) */
+bool display_fb_is_flushing(void);
+
 /* Get a pointer to the RGB565 framebuffer (PSRAM). Returns NULL if not allocated. */
 uint16_t *display_fb_get(void);
 

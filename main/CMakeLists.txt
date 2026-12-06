@@ -14,6 +14,7 @@ idf_component_register(
         log
         freertos
         heap
+        esp_timer
     PRIV_REQUIRES
         esp_driver_usb_serial_jtag
 )

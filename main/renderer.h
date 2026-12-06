@@ -29,7 +29,14 @@ void renderer_init(void);
 /* Clear the PSRAM framebuffer and z-buffer. */
 void renderer_clear(void);
 
-/* Render the entire voxel world (all visible faces). */
+/* Phase A: Build and sort the draw list (done on core 0). */
+void renderer_build_draw_list(void);
+
+/* Phase B: Render a specific y-range of the screen (painter's algorithm).
+ * y_min inclusive, y_max exclusive. Used for two-core rasterisation. */
+void renderer_render_draw_list_range(int y_min, int y_max);
+
+/* Render the entire voxel world (all visible faces) - legacy single-core path. */
 void renderer_render_world(void);
 
 /* Set camera movement velocity (called by input). */
@@ -43,5 +50,25 @@ void renderer_place_block(void);
 
 /* Draw a crosshair at the screen center (call after rendering the world). */
 void renderer_draw_crosshair(void);
+
+/* Worker task for core 1 (Step 2). */
+void renderer_worker_task(void *arg);
+
+/* Step 3: Task queue API for work-stealing rendering */
+typedef struct {
+    int vx, vy, vz;      /* Voxel position */
+    uint8_t block_type;  /* Block type for color lookup */
+    int face;            /* Face index 0-5 */
+    float dist_sq;       /* Distance squared for painter's order */
+} RenderTask;
+
+/* Initialize the task queue (call from renderer_init) */
+void render_task_queue_init(void);
+
+/* Push a batch of tasks to the queue (core 0 only, after build_draw_list) */
+void render_task_queue_push_batch(const RenderTask *tasks, int count);
+
+/* Process tasks from queue (used by both cores in Step 3) */
+void render_task_process_queue(int y_min, int y_max);
 
 #endif /* _RENDERER_H_ */
