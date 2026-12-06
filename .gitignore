@@ -16,3 +16,6 @@ sdkconfig.old
 *.swp
 *.pyc
 __pycache__/
+
+# General files
+PLAN.md
