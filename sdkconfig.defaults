@@ -54,3 +54,6 @@ CONFIG_CAL_SWAP_AXES=y
 CONFIG_CAL_INVERT_X=n
 CONFIG_CAL_INVERT_Y=y
 CONFIG_CROSSHAIR_COLOR=65535
+
+# Per-stage frame timing printed to the console every 60 frames.
+CONFIG_DEBUG_TIMING=y

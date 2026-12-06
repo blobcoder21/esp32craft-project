@@ -27,10 +27,9 @@ struct Camera {
 #define PLAYER_EYE_BELOW   1.8f
 #define PLAYER_HEAD_ABOVE  0.2f
 
-/* Walking physics (blocks, seconds). Jump apex = v^2 / 2g = ~1.27 blocks,
- * enough to climb one block but not two. */
+/* Walking physics (blocks, seconds).*/
 #define GRAVITY            32.0f
-#define JUMP_SPEED         9.0f
+#define JUMP_SPEED         10.0f
 #define TERMINAL_VELOCITY  30.0f
 
 extern struct Camera cam;

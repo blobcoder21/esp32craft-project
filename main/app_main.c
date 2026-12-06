@@ -115,6 +115,7 @@ void app_main(void)
 
         /* Step 3: Task queue work-stealing pipeline */
         renderer_build_draw_list();  /* Phase A: Build, sort & create tasks (core 0) */
+        int64_t t_build_end = esp_timer_get_time();
 
         /* Split screen for load balancing: core 1 renders bottom half, core 0 renders top half */
         int half_h = g_lcd_height / 2;
@@ -126,9 +127,11 @@ void app_main(void)
 
         /* Core 0 processes task queue for top half */
         render_task_process_queue(0, half_h);
+        int64_t t_core0_end = esp_timer_get_time();
 
         /* Wait for worker to complete bottom half */
         xSemaphoreTake(s_worker_done_sem, portMAX_DELAY);
+        int64_t t_wait_end = esp_timer_get_time();
 
         renderer_draw_crosshair();
         TIMING_MARK(T_RENDER);
@@ -137,6 +140,14 @@ void app_main(void)
         int64_t t_flush_end = esp_timer_get_time();
         TIMING_MARK(T_FLUSH);
 
+        (void)t_build_end;
+        (void)t_core0_end;
+        (void)t_wait_end;
+#ifdef CONFIG_DEBUG_TIMING
+        /* Two-core path doesn't go through renderer_render_draw_list_range(), so
+         * fill the raster stat here (core 0 half + wait for core 1). */
+        g_render_stats.rasterUs = t_wait_end - t_build_end;
+#endif
         (void)t_clear_start;
         (void)t_render_start;
         (void)t_flush_start;
@@ -150,13 +161,17 @@ void app_main(void)
             int64_t flush_us = t_flush_end - t_flush_start;
             int64_t total_us = t_flush_end - t_clear_start;
             int fps = (int)(1000000.0 / total_us);  /* approximate FPS */
+            /* wait = how long core 0 sat idle after finishing its half (load imbalance) */
             ESP_LOGI("timing",
-                     "Step0/Inv[%d] - clear %ldus, render %ldus, flush %ldus, total %ldus (≈%d FPS)",
+                     "[%d] clear %lldus, build+sort %lldus, core0 raster %lldus, wait-for-core1 %lldus, render total %lldus, flush call %lldus, frame %lldus (~%d FPS)",
                      s_tm.frames,
-                     clear_us,
-                     render_us,
-                     flush_us,
-                     total_us,
+                     (long long)clear_us,
+                     (long long)(t_build_end - t_render_start),
+                     (long long)(t_core0_end - t_build_end),
+                     (long long)(t_wait_end - t_core0_end),
+                     (long long)render_us,
+                     (long long)flush_us,
+                     (long long)total_us,
                      fps);
         }
 #endif
