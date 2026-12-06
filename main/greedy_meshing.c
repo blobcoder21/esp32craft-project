@@ -146,8 +146,8 @@ static bool build_slice_mask(int slice_coord, int face,
 }
 
 /* Greedy mesh a single 2D slice for one face direction.
- * Emits quads into g_greedy_mesh.quads. */
-static void greedy_mesh_slice(int slice_coord, int face,
+ * Emits quads into the target mesh buffer. */
+static void greedy_mesh_slice(GreedyMesh *mesh, int slice_coord, int face,
                               int dim_u, int dim_v,
                               uint8_t *mask)
 {
@@ -185,8 +185,8 @@ static void greedy_mesh_slice(int slice_coord, int face,
             }
 
             /* Emit quad */
-            if (g_greedy_mesh.count >= MAX_GREEDY_QUADS) {
-                ESP_LOGW(TAG, "Max quads reached (%d), stopping", MAX_GREEDY_QUADS);
+            if (mesh->count >= mesh->capacity) {
+                ESP_LOGW(TAG, "Max quads reached (%d), stopping", mesh->capacity);
                 return;
             }
 
@@ -207,11 +207,7 @@ static void greedy_mesh_slice(int slice_coord, int face,
             qv[v_axis] = h;
 
             /* Quad minimum corner is at (qx, qy, qz) - the voxel coordinates */
-            /* But we need to be careful: the face is on the boundary */
-            /* For +X face, the face is at x+0.5, spanning y-0.5..y+0.5, z-0.5..z+0.5 */
-            /* A merged quad of width w in Z, height h in Y spans z..z+w, y..y+h */
-
-            GreedyQuad *quad = &g_greedy_mesh.quads[g_greedy_mesh.count];
+            GreedyQuad *quad = &mesh->quads[mesh->count];
             quad->x = qx;
             quad->y = qy;
             quad->z = qz;
@@ -230,7 +226,7 @@ static void greedy_mesh_slice(int slice_coord, int face,
             float dz = fz - cam.z;
             quad->dist_sq = dx*dx + dy*dy + dz*dz;
 
-            g_greedy_mesh.count++;
+            mesh->count++;
 
             /* Zero out the mask region */
             for (int vv = 0; vv < h; vv++) {
@@ -244,14 +240,22 @@ static void greedy_mesh_slice(int slice_coord, int face,
     }
 }
 
-/* Build the complete greedy mesh for all 6 face directions. */
+/* Build the complete greedy mesh for all 6 face directions into the global mesh. */
 void greedy_mesh_build(void)
+{
+    greedy_mesh_build_into(&g_greedy_mesh);
+}
+
+/* Build the complete greedy mesh for all 6 face directions into a specific buffer.
+ * Used by Core 1 for async double-buffered mesh generation. */
+void greedy_mesh_build_into(GreedyMesh *mesh)
 {
     int64_t start = esp_timer_get_time();
 
-    g_greedy_mesh.count = 0;
+    mesh->count = 0;
 
-    /* Allocate mask buffer (max slice size is 64x64 = 4096) */
+    /* Allocate mask buffer (max slice size is 64x64 = 4096).
+     * Static is safe: only Core 1 calls this, and build is single-threaded. */
     static uint8_t mask[64 * 64];
 
     /* Process each of the 6 face directions */
@@ -274,19 +278,19 @@ void greedy_mesh_build(void)
 
             /* Only process the bounding box of active cells */
             if (min_u <= max_u && min_v <= max_v) {
-                greedy_mesh_slice(slice, face, dim_u, dim_v, mask);
+                greedy_mesh_slice(mesh, slice, face, dim_u, dim_v, mask);
             }
         }
     }
 
     /* Sort quads back-to-front for painter's algorithm */
-    qsort(g_greedy_mesh.quads, g_greedy_mesh.count, sizeof(GreedyQuad),
+    qsort(mesh->quads, mesh->count, sizeof(GreedyQuad),
           greedy_quad_compare);
 
-    g_greedy_mesh.build_time_us = esp_timer_get_time() - start;
+    mesh->build_time_us = esp_timer_get_time() - start;
 
     ESP_LOGI(TAG, "Built greedy mesh: %d quads in %lld us",
-             g_greedy_mesh.count, (long long)g_greedy_mesh.build_time_us);
+             mesh->count, (long long)mesh->build_time_us);
 }
 
 /* Draw a single greedy quad (similar to draw_voxel_face but for merged quads) */
@@ -384,21 +388,26 @@ static void draw_greedy_quad(const GreedyQuad *quad)
     }
 }
 
-/* Single-core render */
-void greedy_mesh_render(void)
+/* Render a specific mesh buffer over a y-range (two-core, async-safe).
+ * Both cores call this with the read buffer pointer. */
+void greedy_mesh_render_mesh(const GreedyMesh *mesh, int y_min, int y_max)
 {
-    for (int i = 0; i < g_greedy_mesh.count; i++) {
-        draw_greedy_quad(&g_greedy_mesh.quads[i]);
+    set_y_range(y_min, y_max);
+    for (int i = 0; i < mesh->count; i++) {
+        draw_greedy_quad(&mesh->quads[i]);
     }
 }
 
-/* Two-core render range */
+/* Single-core render (legacy compat, uses global mesh). */
+void greedy_mesh_render(void)
+{
+    greedy_mesh_render_mesh(&g_greedy_mesh, 0, SCR_H);
+}
+
+/* Two-core render range (legacy compat, uses global mesh). */
 void greedy_mesh_render_range(int y_min, int y_max)
 {
-    set_y_range(y_min, y_max);
-    for (int i = 0; i < g_greedy_mesh.count; i++) {
-        draw_greedy_quad(&g_greedy_mesh.quads[i]);
-    }
+    greedy_mesh_render_mesh(&g_greedy_mesh, y_min, y_max);
 }
 
 int greedy_mesh_get_quad_count(void)

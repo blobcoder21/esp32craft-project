@@ -153,6 +153,26 @@ void app_main(void)
         int64_t t_flush_end = esp_timer_get_time();
         TIMING_MARK(T_FLUSH);
 
+        /* Core 0: swap mesh buffers if Core 1 finished building (overlaps with DMA). */
+        bool mesh_swapped = renderer_mesh_swap_if_ready();
+        (void)mesh_swapped;
+
+        /* Track DMA transfer duration. */
+        g_render_stats.dmaUs = t_flush_end - t_flush_start;
+
+        /* Track Core 0 wait time for geometry (already captured as wait-for-core1). */
+        g_render_stats.waitGeomUs = t_wait_end - t_core0_end;
+
+        /* Track dirty chunk count for stats. */
+        g_render_stats.dirtyChunks = renderer_get_dirty_count();
+
+        /* Track mesh build duration (Core 1 reports via build_time_us of the read mesh). */
+        if (renderer_get_mode() == RENDER_MODE_GREEDY) {
+            g_render_stats.meshBuildUs = g_greedy_mesh.build_time_us;
+        } else {
+            g_render_stats.meshBuildUs = 0;
+        }
+
         (void)t_build_end;
         (void)t_core0_end;
         (void)t_wait_end;

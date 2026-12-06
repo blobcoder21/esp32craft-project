@@ -3,6 +3,8 @@
 
 #include <stdint.h>
 
+#include "greedy_meshing.h"
+
 /*
  * Voxel renderer.
  *
@@ -86,5 +88,27 @@ void renderer_invalidate_greedy_mesh(void);
 
 /* Check if greedy mesh is valid */
 bool renderer_greedy_mesh_valid(void);
+
+/* -------------------------------------------------------------------------- */
+/* Async greedy meshing (Step 4: Core 1 mesh generation)                      */
+/* -------------------------------------------------------------------------- */
+
+/* Build greedy mesh asynchronously on Core 1.
+ * Called by renderer_worker_task after rendering its screen half.
+ * Builds into the back buffer while Core 0 renders from the front buffer. */
+void renderer_mesh_build_async(void);
+
+/* Swap mesh buffers if Core 1 has finished building.
+ * Called by Core 0 after DMA flush (non-blocking). */
+bool renderer_mesh_swap_if_ready(void);
+
+/* Get the mesh buffer currently being read for rendering. */
+GreedyMesh *renderer_get_read_mesh(void);
+
+/* Get the mesh buffer currently being written by Core 1. */
+GreedyMesh *renderer_get_write_mesh(void);
+
+/* Get number of mesh rebuilds (dirty frames). */
+int renderer_get_dirty_count(void);
 
 #endif /* _RENDERER_H_ */

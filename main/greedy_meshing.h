@@ -54,8 +54,14 @@ extern GreedyMesh g_greedy_mesh;
 bool greedy_mesh_init(void);
 
 /* Build the greedy mesh for the entire world.
- * Call this when the world changes (block placed/broken) or periodically. */
+ * Call this when the world changes (block placed/broken) or periodically.
+ * Targets the global g_greedy_mesh (single-buffer legacy path). */
 void greedy_mesh_build(void);
+
+/* Build the greedy mesh into a specific mesh buffer (for async double-buffering).
+ * Core 1 calls this to build into the back buffer while Core 0 renders from
+ * the front buffer. Does not touch the global g_greedy_mesh. */
+void greedy_mesh_build_into(GreedyMesh *mesh);
 
 /* Check if a face is exposed (visible) from a given voxel to its neighbor.
  * Considers block type compatibility for merging. */
@@ -64,7 +70,11 @@ bool greedy_face_exposed(uint8_t self, uint8_t neighbor);
 /* Render the greedy mesh (single-core, for testing). */
 void greedy_mesh_render(void);
 
-/* Two-core rendering: render a y-range of the greedy mesh. */
+/* Render a specific mesh buffer over a y-range (two-core, async-safe).
+ * Core 0 and Core 1 both call this with the read buffer pointer. */
+void greedy_mesh_render_mesh(const GreedyMesh *mesh, int y_min, int y_max);
+
+/* Two-core rendering: render a y-range of the global greedy mesh (legacy compat). */
 void greedy_mesh_render_range(int y_min, int y_max);
 
 /* Get the current quad count for profiling. */

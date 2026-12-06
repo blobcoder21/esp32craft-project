@@ -26,8 +26,11 @@ static const char *TAG = "renderer";
 /* Current render mode */
 static RenderMode s_render_mode = RENDER_MODE_LEGACY;
 
-/* Greedy mesh dirty flag */
+/* Greedy mesh dirty flag (set by block placement/destruction) */
 static bool s_greedy_mesh_dirty = true;
+
+/* Number of times the mesh has been marked dirty (for stats) */
+static int s_mesh_dirty_count = 0;
 
 /* Framebuffer and z-buffer pointers (PSRAM) */
 uint16_t *g_fb = NULL;
@@ -37,6 +40,21 @@ static uint16_t *s_zbuf = NULL;   /* kept for display driver; unused: painter's 
 __thread int g_y_min;
 __thread int g_y_max;
 __thread bool g_y_range_init = false;
+
+/* -------------------------------------------------------------------------- */
+/* Async greedy meshing: double-buffered mesh state (Step 4)                  */
+/* -------------------------------------------------------------------------- */
+/*
+ * g_greedy_mesh (defined in greedy_meshing.c) is the READ buffer.
+ * s_greedy_mesh_write is the WRITE buffer built by Core 1.
+ * After Core 1 finishes building, the two are swapped so Core 0 reads
+ * the newly built mesh on the next frame. This lets Core 1 generate the
+ * next frame's mesh while Core 0 renders the current frame and DMA
+ * transfers the previous framebuffer.
+ */
+static GreedyMesh s_greedy_mesh_write = { .quads = NULL, .count = 0, .capacity = 0, .build_time_us = 0 };
+static SemaphoreHandle_t s_mesh_ready = NULL;   /* Core 1 -> Core 0: new mesh built */
+static volatile bool s_mesh_swapped = false;    /* Set when buffers swapped this frame */
 
 /* -------------------------------------------------------------------------- */
 /* Framebuffer pixel access                                                   */
@@ -423,7 +441,9 @@ static void draw_task_range(int y_min, int y_max)
     }
 }
 
-/* Worker task for core 1: draws the bottom half when signalled. */
+/* Worker task for core 1: draws the bottom half, then builds greedy mesh
+ * asynchronously into the write buffer while Core 0 renders top half and
+ * DMA transfers the previous framebuffer. */
 void renderer_worker_task(void *arg)
 {
     (void)arg;
@@ -433,12 +453,19 @@ void renderer_worker_task(void *arg)
         g_fb = display_fb_get();
 
         if (s_render_mode == RENDER_MODE_GREEDY) {
-            greedy_mesh_render_range(s_worker_y_min, s_worker_y_max);
+            greedy_mesh_render_mesh(&g_greedy_mesh, s_worker_y_min, s_worker_y_max);
         } else {
             draw_task_range(s_worker_y_min, s_worker_y_max);
         }
 
         xSemaphoreGive(s_worker_done_sem);
+
+        /* -------- Async mesh build on Core 1 (Step 4) -------- */
+        /* After rendering, if the mesh is dirty, build into the write buffer.
+         * This overlaps with Core 0's DMA flush and idle time. */
+        if (s_render_mode == RENDER_MODE_GREEDY && s_greedy_mesh_dirty) {
+            renderer_mesh_build_async();
+        }
     }
 }
 
@@ -561,12 +588,10 @@ list_full:
     qsort(task_batch, (size_t)task_count, sizeof(RenderTask), cmp_task_far_first);
     s_task_count = task_count;
 
-    /* Build greedy mesh if needed */
-    if (s_render_mode == RENDER_MODE_GREEDY && s_greedy_mesh_dirty) {
-        greedy_mesh_init();
-        greedy_mesh_build();
-        s_greedy_mesh_dirty = false;
-    }
+    /* NOTE: Greedy mesh is no longer built here on Core 0.
+     * Core 1 builds it asynchronously via renderer_mesh_build_async()
+     * after rendering its screen half. This overlaps mesh generation
+     * with DMA framebuffer transfers and Core 0 idle time. */
 
 #ifdef CONFIG_DEBUG_TIMING
     int64_t tm2 = esp_timer_get_time();
@@ -574,6 +599,7 @@ list_full:
     g_render_stats.sortUs   = tm2 - tm1;
     g_render_stats.voxels   = s_draw_count;
     if (s_render_mode == RENDER_MODE_GREEDY) {
+        /* Report quads from the current read mesh (built by Core 1). */
         g_render_stats.faces = g_greedy_mesh.count;
     } else {
         g_render_stats.faces = s_task_count;
@@ -651,9 +677,29 @@ void renderer_init(void)
     s_zbuf = display_zbuf_get();
     ESP_LOGI(TAG, "Renderer init: FB=%p ZBUF=%p", (void *)g_fb, (void *)s_zbuf);
 
+    /* Initialize greedy mesh read buffer (allocates PSRAM quads). */
+    greedy_mesh_init();
+
+    /* Allocate the write buffer for async double-buffered meshing. */
+    s_greedy_mesh_write.quads = heap_caps_malloc(sizeof(GreedyQuad) * MAX_GREEDY_QUADS, MALLOC_CAP_SPIRAM);
+    if (s_greedy_mesh_write.quads == NULL) {
+        ESP_LOGE(TAG, "Failed to allocate greedy mesh write buffer in PSRAM!");
+    } else {
+        s_greedy_mesh_write.capacity = MAX_GREEDY_QUADS;
+        s_greedy_mesh_write.count = 0;
+        s_greedy_mesh_write.build_time_us = 0;
+        ESP_LOGI(TAG, "Greedy mesh write buffer allocated: %d quads capacity", MAX_GREEDY_QUADS);
+    }
+
     /* Create semaphores for worker task */
     s_worker_sem = xSemaphoreCreateBinary();
     s_worker_done_sem = xSemaphoreCreateBinary();
+
+    /* Semaphore for mesh-ready notification (Core 1 -> Core 0) */
+    s_mesh_ready = xSemaphoreCreateBinary();
+    if (!s_mesh_ready) {
+        ESP_LOGE(TAG, "Failed to create mesh_ready semaphore");
+    }
 
     /* Create worker task pinned to core 1 */
     BaseType_t ret = xTaskCreatePinnedToCore(
@@ -847,4 +893,86 @@ void renderer_invalidate_greedy_mesh(void)
 bool renderer_greedy_mesh_valid(void)
 {
     return !s_greedy_mesh_dirty && g_greedy_mesh.count > 0;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Async greedy meshing API (Step 4)                                         */
+/* -------------------------------------------------------------------------- */
+
+/* Build greedy mesh asynchronously on Core 1 into the write buffer.
+ * Called by renderer_worker_task after rendering its screen half.
+ * Overlaps mesh generation with DMA transfer and Core 0 idle time. */
+void renderer_mesh_build_async(void)
+{
+    if (s_greedy_mesh_write.quads == NULL) {
+        ESP_LOGW(TAG, "Mesh write buffer not allocated, skipping async build");
+        return;
+    }
+
+    int64_t build_start = esp_timer_get_time();
+
+    /* Build into the write buffer while Core 0 renders from the read buffer. */
+    greedy_mesh_build_into(&s_greedy_mesh_write);
+
+    s_greedy_mesh_dirty = false;
+    s_mesh_dirty_count++;
+
+    int64_t build_end = esp_timer_get_time();
+
+    ESP_LOGD(TAG, "Async mesh build: %d quads in %lld us",
+             s_greedy_mesh_write.count, (long long)(build_end - build_start));
+
+    /* Signal Core 0 that a new mesh is ready to swap in. */
+    xSemaphoreGive(s_mesh_ready);
+}
+
+/* Swap read/write mesh buffers if Core 1 has finished building.
+ * Called by Core 0 after DMA flush (non-blocking).
+ * Returns true if a swap occurred. */
+bool renderer_mesh_swap_if_ready(void)
+{
+    if (s_mesh_ready == NULL) {
+        return false;
+    }
+
+    /* Non-blocking check: has Core 1 signaled a new mesh? */
+    if (xSemaphoreTake(s_mesh_ready, 0) != pdTRUE) {
+        return false;
+    }
+
+    /* Ping-pong swap: read buffer <-> write buffer */
+    GreedyMesh tmp = g_greedy_mesh;
+    g_greedy_mesh = s_greedy_mesh_write;
+    s_greedy_mesh_write = tmp;
+
+    s_mesh_swapped = true;
+    ESP_LOGD(TAG, "Mesh buffers swapped: read=%d quads, build=%lld us",
+             g_greedy_mesh.count, (long long)g_greedy_mesh.build_time_us);
+    return true;
+}
+
+/* Get the mesh buffer currently being read for rendering (Core 0 + Core 1). */
+GreedyMesh *renderer_get_read_mesh(void)
+{
+    return &g_greedy_mesh;
+}
+
+/* Get the mesh buffer currently being written by Core 1. */
+GreedyMesh *renderer_get_write_mesh(void)
+{
+    return &s_greedy_mesh_write;
+}
+
+/* Get number of times the mesh has been marked dirty (for stats). */
+int renderer_get_dirty_count(void)
+{
+    return s_mesh_dirty_count;
+}
+
+/* Check if buffers were swapped on the last frame (consumes the flag). */
+bool renderer_mesh_was_swapped(void)
+{
+    bool swapped = s_mesh_swapped;
+    s_mesh_swapped = false;
+    return swapped;
 }
