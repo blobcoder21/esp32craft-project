@@ -92,6 +92,7 @@ void app_main(void)
         /* Render a frame into the PSRAM framebuffer and flush to the display. */
         renderer_clear();
         renderer_render_world();
+        renderer_draw_crosshair();
         display_fb_flush();
 
         /* Frame delay. */

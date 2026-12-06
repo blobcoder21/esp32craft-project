@@ -2,12 +2,14 @@
 #include "camera.h"
 #include "world.h"
 #include "display.h"
+#include "config.h"
 
 #include "esp_log.h"
 #include "math.h"
 
 #include <stdlib.h>
 #include <string.h>
+#include <float.h>
 
 static const char *TAG = "renderer";
 
@@ -103,10 +105,14 @@ static void draw_outline(int x0, int y0, int x1, int y1)
 /* -------------------------------------------------------------------------- */
 
 #define FAR_CLIP  100.0f
+/* Faces are polygon-clipped against this view-space plane before projection,
+ * so geometry that crosses the camera (walking into a block, turning with a
+ * wall in view) no longer smears giant triangles across the screen. */
+#define NEAR_CLIP 0.05f
 
 /* Returns true if the face is completely outside the viewing frustum.
  * A face is culled when ALL 4 vertices lie outside the same frustum plane.
- * Near-plane culling is DISABLED to allow camera inside blocks. */
+ * The near plane is not culled here; draw_voxel_face polygon-clips against it. */
 static bool frustum_cull(const float viewV[4][3])
 {
     float hx = (float)SCR_W / (2.0f * FOV);
@@ -126,6 +132,33 @@ static bool frustum_cull(const float viewV[4][3])
 }
 
 /* -------------------------------------------------------------------------- */
+/* Clip a convex polygon (view space) against the near plane z >= NEAR_CLIP.
+ * Sutherland-Hodgman against a single plane; a quad yields at most 5 verts. */
+static int clip_near(const float in[][3], int n, float out[][3])
+{
+    int m = 0;
+    for (int i = 0; i < n; i++) {
+        const float *a = in[i];
+        const float *b = in[(i + 1) % n];
+        bool aIn = a[2] >= NEAR_CLIP;
+        bool bIn = b[2] >= NEAR_CLIP;
+        if (aIn) {
+            out[m][0] = a[0];
+            out[m][1] = a[1];
+            out[m][2] = a[2];
+            m++;
+        }
+        if (aIn != bIn) {
+            float t = (NEAR_CLIP - a[2]) / (b[2] - a[2]);
+            out[m][0] = a[0] + t * (b[0] - a[0]);
+            out[m][1] = a[1] + t * (b[1] - a[1]);
+            out[m][2] = NEAR_CLIP;
+            m++;
+        }
+    }
+    return m;
+}
+
 /* Draw a single voxel face (caller has already done backface culling)        */
 /* -------------------------------------------------------------------------- */
 
@@ -162,24 +195,27 @@ static void draw_voxel_face(int cx, int cy, int cz, int faceIdx)
         return;
     }
 
-    /* Project directly from viewV (no near-plane clipping) */
-    int px[4], py[4];
-    for (int i = 0; i < 4; i++) {
-        /* Handle vertices behind camera: project at near plane */
-        float z = viewV[i][2];
-        if (z <= 0.0f) z = 0.001f;
-        float s = FOV / z;
-        px[i] = (int)(SCR_W / 2 + viewV[i][0] * s);
-        py[i] = (int)(SCR_H / 2 - viewV[i][1] * s);
+    /* Clip against the near plane, then project the clipped polygon. */
+    float clipped[5][3];
+    int n = clip_near(viewV, 4, clipped);
+    if (n < 3) {
+        return;
     }
 
-    /* Fan-triangulate and outline (always 4 vertices now) */
-    for (int i = 1; i < 3; i++) {
+    int px[5], py[5];
+    for (int i = 0; i < n; i++) {
+        float s = FOV / clipped[i][2];
+        px[i] = (int)(SCR_W / 2 + clipped[i][0] * s);
+        py[i] = (int)(SCR_H / 2 - clipped[i][1] * s);
+    }
+
+    /* Fan-triangulate and outline */
+    for (int i = 1; i < n - 1; i++) {
         fill_triangle_fb(px[0], py[0], px[i], py[i], px[i + 1], py[i + 1],
                          shadedColor);
     }
-    for (int i = 0; i < 4; i++) {
-        draw_outline(px[i], py[i], px[(i + 1) & 3], py[(i + 1) & 3]);
+    for (int i = 0; i < n; i++) {
+        draw_outline(px[i], py[i], px[(i + 1) % n], py[(i + 1) % n]);
     }
 }
 
@@ -326,36 +362,128 @@ void renderer_set_velocity(float vx, float vz)
     cam.velocityZ = vz;
 }
 
+/* -------------------------------------------------------------------------- */
+/* Block interaction (crosshair raycast)                                      */
+/* -------------------------------------------------------------------------- */
+
+#define BLOCK_REACH 5.0f
+
+/* Amanatides & Woo voxel traversal from the camera along the view direction.
+ * The ray passes through air and water; the first solid block is the hit.
+ * Outputs: hit* = the solid block found, place* = the last non-solid cell
+ * entered before the hit (i.e. the cell adjacent to the aimed-at face, where
+ * a new block belongs). Returns false if nothing solid is within maxDist. */
+static bool raycast_voxel(float maxDist,
+                          int *hitX, int *hitY, int *hitZ,
+                          int *placeX, int *placeY, int *placeZ)
+{
+    float dx, dy, dz;
+    camera_get_direction(&dx, &dy, &dz);
+
+    int x = (int)roundf(cam.x);
+    int y = (int)roundf(cam.y);
+    int z = (int)roundf(cam.z);
+
+    /* Per-axis: step direction, distance between boundary crossings, and
+     * distance along the ray to the next boundary. Cells span +/-0.5. */
+    float tMaxX, tMaxY, tMaxZ;
+    float tDeltaX, tDeltaY, tDeltaZ;
+    int stepX, stepY, stepZ;
+
+    if (dx > 1e-6f)       { stepX =  1; tDeltaX =  1.0f / dx; tMaxX = ((float)x + 0.5f - cam.x) / dx; }
+    else if (dx < -1e-6f) { stepX = -1; tDeltaX = -1.0f / dx; tMaxX = (cam.x - ((float)x - 0.5f)) / -dx; }
+    else                  { stepX =  0; tDeltaX = FLT_MAX;    tMaxX = FLT_MAX; }
+
+    if (dy > 1e-6f)       { stepY =  1; tDeltaY =  1.0f / dy; tMaxY = ((float)y + 0.5f - cam.y) / dy; }
+    else if (dy < -1e-6f) { stepY = -1; tDeltaY = -1.0f / dy; tMaxY = (cam.y - ((float)y - 0.5f)) / -dy; }
+    else                  { stepY =  0; tDeltaY = FLT_MAX;    tMaxY = FLT_MAX; }
+
+    if (dz > 1e-6f)       { stepZ =  1; tDeltaZ =  1.0f / dz; tMaxZ = ((float)z + 0.5f - cam.z) / dz; }
+    else if (dz < -1e-6f) { stepZ = -1; tDeltaZ = -1.0f / dz; tMaxZ = (cam.z - ((float)z - 0.5f)) / -dz; }
+    else                  { stepZ =  0; tDeltaZ = FLT_MAX;    tMaxZ = FLT_MAX; }
+
+    /* Starting inside a solid block (spawned in a tree, block placed on us):
+     * treat the camera's own cell as the hit. */
+    if (in_chunk_bounds(x, y, z) && is_voxel_solid(x, y, z)) {
+        *hitX = x;   *hitY = y;   *hitZ = z;
+        *placeX = x; *placeY = y; *placeZ = z;
+        return true;
+    }
+
+    int px = x, py = y, pz = z;   /* last non-solid cell entered */
+    for (;;) {
+        /* Step into the nearest next cell along the ray. */
+        if (tMaxX <= tMaxY && tMaxX <= tMaxZ) {
+            if (tMaxX > maxDist) return false;
+            px = x; py = y; pz = z;
+            x += stepX;
+            tMaxX += tDeltaX;
+        } else if (tMaxY <= tMaxZ) {
+            if (tMaxY > maxDist) return false;
+            px = x; py = y; pz = z;
+            y += stepY;
+            tMaxY += tDeltaY;
+        } else {
+            if (tMaxZ > maxDist) return false;
+            px = x; py = y; pz = z;
+            z += stepZ;
+            tMaxZ += tDeltaZ;
+        }
+
+        if (!in_chunk_bounds(x, y, z)) return false;
+        if (is_voxel_solid(x, y, z)) {
+            *hitX = x;   *hitY = y;   *hitZ = z;
+            *placeX = px; *placeY = py; *placeZ = pz;
+            return true;
+        }
+    }
+}
+
 void renderer_break_block(void)
 {
-    float dirX, dirY, dirZ;
-    camera_get_direction(&dirX, &dirY, &dirZ);
-    for (float d = 0.5f; d < 5.0f; d += 0.5f) {
-        float rx = cam.x + dirX * d;
-        float ry = cam.y + dirY * d;
-        float rz = cam.z + dirZ * d;
-        int ix = (int)roundf(rx);
-        int iy = (int)roundf(ry);
-        int iz = (int)roundf(rz);
-        if (in_chunk_bounds(ix, iy, iz) && get_voxel_type(ix, iy, iz) != BLOCK_AIR) {
-            set_voxel_type(ix, iy, iz, BLOCK_AIR);
-            break;
-        }
+    int hx, hy, hz, ax, ay, az;
+    if (raycast_voxel(BLOCK_REACH, &hx, &hy, &hz, &ax, &ay, &az)) {
+        set_voxel_type(hx, hy, hz, BLOCK_AIR);
     }
 }
 
 void renderer_place_block(void)
 {
-    float dirX, dirY, dirZ;
-    camera_get_direction(&dirX, &dirY, &dirZ);
-    float placeDist = 1.5f;
-    float px = cam.x + dirX * placeDist;
-    float py = cam.y + dirY * placeDist;
-    float pz = cam.z + dirZ * placeDist;
-    int ix = (int)roundf(px);
-    int iy = (int)roundf(py);
-    int iz = (int)roundf(pz);
-    if (in_chunk_bounds(ix, iy, iz) && get_voxel_type(ix, iy, iz) == BLOCK_AIR) {
-        set_voxel_type(ix, iy, iz, BLOCK_STONE);
+    int hx, hy, hz, ax, ay, az;
+    if (!raycast_voxel(BLOCK_REACH, &hx, &hy, &hz, &ax, &ay, &az)) {
+        return;
+    }
+
+    /* Only fill cells that are air or water, never a solid block. */
+    uint8_t cur = get_voxel_type(ax, ay, az);
+    if (cur != BLOCK_AIR && get_block_def(cur)->solid) {
+        return;
+    }
+
+    /* Never place a block that would overlap the camera's own hitbox. */
+    if (camera_block_intersects_box(ax, ay, az)) {
+        return;
+    }
+
+    set_voxel_type(ax, ay, az, BLOCK_STONE);
+}
+
+/* -------------------------------------------------------------------------- */
+/* Crosshair                                                                  */
+/* -------------------------------------------------------------------------- */
+
+void renderer_draw_crosshair(void)
+{
+    int cx = SCR_W / 2;
+    int cy = SCR_H / 2;
+    uint16_t color = CONFIG_CROSSHAIR_COLOR;
+    const int armLen = 5;   /* arm length in pixels */
+    const int gap = 2;      /* empty gap around the center */
+
+    for (int i = gap; i <= gap + armLen; i++) {
+        fb_put_pixel(cx + i, cy, color);
+        fb_put_pixel(cx - i, cy, color);
+        fb_put_pixel(cx, cy + i, color);
+        fb_put_pixel(cx, cy - i, color);
     }
 }

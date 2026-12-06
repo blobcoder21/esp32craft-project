@@ -17,7 +17,11 @@
  * renderVoxelWorld).
  */
 
-#define FOV          64.0f
+/* Focal length in pixels (bigger = narrower FOV = less edge stretch).
+ * 128 gives ~103 deg horizontal / ~86 deg vertical on a 320x240 screen.
+ * The old value of 64 gave a ~137 deg horizontal FOV, which is what made
+ * turning look fisheye-y. */
+#define FOV          128.0f
 
 /* Initialize the renderer (clear framebuffer, etc.). */
 void renderer_init(void);
@@ -36,5 +40,8 @@ void renderer_break_block(void);
 
 /* Place a block in front of the camera. */
 void renderer_place_block(void);
+
+/* Draw a crosshair at the screen center (call after rendering the world). */
+void renderer_draw_crosshair(void);
 
 #endif /* _RENDERER_H_ */

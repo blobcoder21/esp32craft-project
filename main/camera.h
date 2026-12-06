@@ -40,6 +40,10 @@ void camera_get_direction(float *dx, float *dy, float *dz);
 /* Check if camera's collision box at given position would intersect solid blocks. */
 bool camera_check_collision(float x, float y, float z);
 
+/* Check if the block cell (ix,iy,iz) overlaps the camera's collision box.
+ * Used to refuse placing a block inside the camera. */
+bool camera_block_intersects_box(int ix, int iy, int iz);
+
 /* Resolve vertical position to sit on top of highest solid block below. */
 void camera_resolve_ground(void);
 

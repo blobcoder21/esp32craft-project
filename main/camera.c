@@ -65,6 +65,22 @@ bool camera_check_collision(float x, float y, float z)
     return false;
 }
 
+/* True if the block cell (ix,iy,iz) overlaps the camera's collision box.
+ * Blocks are centred on integer coordinates and span +/-0.5. A tiny epsilon
+ * shrinks the block so a block placed exactly flush with the box edge does
+ * not count as overlapping. Used to refuse placing a block in the camera. */
+bool camera_block_intersects_box(int ix, int iy, int iz)
+{
+    const float e = 0.001f;
+    float bx0 = (float)ix - 0.5f + e, bx1 = (float)ix + 0.5f - e;
+    float by0 = (float)iy - 0.5f + e, by1 = (float)iy + 0.5f - e;
+    float bz0 = (float)iz - 0.5f + e, bz1 = (float)iz + 0.5f - e;
+
+    return (cam.x + cam.halfWidth  > bx0) && (cam.x - cam.halfWidth  < bx1) &&
+           (cam.y + cam.halfHeight > by0) && (cam.y - cam.halfHeight < by1) &&
+           (cam.z + cam.halfDepth  > bz0) && (cam.z - cam.halfDepth  < bz1);
+}
+
 /* Find the highest solid block below the camera at (x,z) within the collision box width/depth.
  * Returns the Y coordinate of the top of that block, or -1 if none found. */
 static float camera_find_ground(float x, float z, float feetY)
