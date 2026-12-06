@@ -102,7 +102,9 @@ void app_main(void)
         float vx, vy, vz;
         input_apply_velocity(&vx, &vy, &vz);
         renderer_set_velocity(vx, vz);  /* Renderer only needs horizontal for raycasting */
-        cam.velocityY = vy;             /* Apply vertical velocity to camera */
+        if (input_fly_toggled()) camera_toggle_fly();
+        if (input_jump_triggered()) camera_jump();
+        if (cam.flying) cam.velocityY = vy;   /* q/e only in free-fly; walking uses gravity */
         camera_update();
         TIMING_MARK(T_PHYSICS);
 

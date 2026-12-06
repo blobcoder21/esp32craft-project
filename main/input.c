@@ -19,6 +19,8 @@ static const char *TAG = "input";
 /* Input state */
 static bool s_break_triggered = false;
 static bool s_place_triggered = false;
+static bool s_jump_triggered = false;
+static bool s_fly_toggled = false;
 static float s_yaw_delta = 0.0f;
 static float s_pitch_delta = 0.0f;
 static float s_vel_x = 0.0f;
@@ -67,6 +69,8 @@ static void process_key(char c)
         case 'e': case 'E': s_vel_y = -0.2f; break;  /* Down in space */
         case 'b': case 'B': s_break_triggered = true; break;
         case 'p': case 'P': s_place_triggered = true; break;
+        case ' ':           s_jump_triggered = true; break;
+        case 'f': case 'F': s_fly_toggled = true; break;
         default:
             ESP_LOGD(TAG, "Unknown command: %c", c);
             break;
@@ -138,6 +142,8 @@ void input_poll(void)
      * you moving forever. */
     s_break_triggered = false;
     s_place_triggered = false;
+    s_jump_triggered = false;
+    s_fly_toggled = false;
     s_vel_x = 0.0f;
     s_vel_y = 0.0f;
     s_vel_z = 0.0f;
@@ -173,6 +179,16 @@ bool input_break_triggered(void)
 bool input_place_triggered(void)
 {
     return s_place_triggered;
+}
+
+bool input_jump_triggered(void)
+{
+    return s_jump_triggered;
+}
+
+bool input_fly_toggled(void)
+{
+    return s_fly_toggled;
 }
 
 void input_look(float *yaw, float *pitch)

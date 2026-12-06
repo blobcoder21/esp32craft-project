@@ -10,7 +10,9 @@
  *
  * Commands:
  *   w/a/s/d   - move forward/left/back/right
- *   q/e       - move up / down (vertical)
+ *   space     - jump
+ *   f         - toggle free-fly
+ *   q/e       - move up / down (free-fly only)
  *   b/p       - break / place block
  *   arrow keys - camera: left/right yaw, up/down pitch
  *
@@ -31,6 +33,12 @@ bool input_break_triggered(void);
 
 /* Check if place action was triggered. */
 bool input_place_triggered(void);
+
+/* Space pressed this frame. */
+bool input_jump_triggered(void);
+
+/* f pressed this frame (toggle free-fly). */
+bool input_fly_toggled(void);
 
 /* Adjust camera yaw/pitch from input. */
 void input_look(float *yaw, float *pitch);

@@ -2,6 +2,7 @@
 #include "world.h"
 
 #include "esp_log.h"
+#include "esp_timer.h"
 #include "math.h"
 
 #include <string.h>
@@ -24,9 +25,9 @@ struct Camera cam = {
     .velocityY = 0.0f,
     .velocityZ = 0.0f,
     .halfWidth = 0.25f,
-    .halfHeight = 0.25f,
     .halfDepth = 0.25f,
     .onGround = false,
+    .flying = false,
 };
 
 void camera_init(void)
@@ -41,8 +42,8 @@ bool camera_check_collision(float x, float y, float z)
 {
     float minX = x - cam.halfWidth + COLLIDE_EPS;
     float maxX = x + cam.halfWidth - COLLIDE_EPS;
-    float minY = y - cam.halfHeight + COLLIDE_EPS;
-    float maxY = y + cam.halfHeight - COLLIDE_EPS;
+    float minY = y - PLAYER_EYE_BELOW + COLLIDE_EPS;
+    float maxY = y + PLAYER_HEAD_ABOVE - COLLIDE_EPS;
     float minZ = z - cam.halfDepth + COLLIDE_EPS;
     float maxZ = z + cam.halfDepth - COLLIDE_EPS;
 
@@ -77,7 +78,7 @@ bool camera_block_intersects_box(int ix, int iy, int iz)
     float bz0 = (float)iz - 0.5f + e, bz1 = (float)iz + 0.5f - e;
 
     return (cam.x + cam.halfWidth  > bx0) && (cam.x - cam.halfWidth  < bx1) &&
-           (cam.y + cam.halfHeight > by0) && (cam.y - cam.halfHeight < by1) &&
+           (cam.y + PLAYER_HEAD_ABOVE > by0) && (cam.y - PLAYER_EYE_BELOW < by1) &&
            (cam.z + cam.halfDepth  > bz0) && (cam.z - cam.halfDepth  < bz1);
 }
 
@@ -137,6 +138,34 @@ static void camera_depenetrate(void)
     }
 }
 
+/* Seconds since the previous camera_update(), clamped so a hitch (or the first
+ * frame) can't produce a huge physics step. */
+static float camera_frame_dt(void)
+{
+    static int64_t last_us = 0;
+    int64_t now = esp_timer_get_time();
+    float dt = (last_us == 0) ? (1.0f / 60.0f) : (float)(now - last_us) * 1e-6f;
+    last_us = now;
+    if (dt < 0.001f) dt = 0.001f;
+    if (dt > 0.05f)  dt = 0.05f;
+    return dt;
+}
+
+void camera_jump(void)
+{
+    if (!cam.flying && cam.onGround) {
+        cam.velocityY = JUMP_SPEED;
+        cam.onGround = false;
+    }
+}
+
+void camera_toggle_fly(void)
+{
+    cam.flying = !cam.flying;
+    cam.velocityY = 0.0f;
+    ESP_LOGI(TAG, "Fly mode %s", cam.flying ? "on" : "off");
+}
+
 void camera_update(void)
 {
     camera_depenetrate();
@@ -173,26 +202,56 @@ void camera_update(void)
         }
     }
 
-    /* Vertical movement (Q/E) - direct Y velocity with collision */
-    float newY = cam.y + cam.velocityY;
-    if (!camera_check_collision(cam.x, newY, cam.z)) {
-        cam.y = newY;
-    } else {
-        /* Bisect toward the surface so no gap is left. */
-        float lo = cam.y, hi = newY;
-        for (int i = 0; i < 8; i++) {
-            float mid = 0.5f * (lo + hi);
-            if (camera_check_collision(cam.x, mid, cam.z)) hi = mid; else lo = mid;
+    if (cam.flying) {
+        /* Free-fly: velocityY is a per-frame displacement set by q/e. */
+        float newY = cam.y + cam.velocityY;
+        if (!camera_check_collision(cam.x, newY, cam.z)) {
+            cam.y = newY;
+        } else {
+            float lo = cam.y, hi = newY;
+            for (int i = 0; i < 8; i++) {
+                float mid = 0.5f * (lo + hi);
+                if (camera_check_collision(cam.x, mid, cam.z)) hi = mid; else lo = mid;
+            }
+            cam.y = lo;
+            cam.velocityY = 0.0f;
         }
-        cam.y = lo;
-        cam.velocityY = 0.0f;
-    }
-
-    /* Vertical: resolve to ground (only if not moving up manually) */
-    if (cam.velocityY <= 0.0f) {
-        camera_resolve_ground();
+        if (cam.velocityY <= 0.0f) {
+            camera_resolve_ground();
+        } else {
+            cam.onGround = false;
+        }
+        cam.velocityY *= 0.9f;
     } else {
-        cam.onGround = false;
+        /* Walking: velocityY is in blocks/second, integrated with real frame time
+         * so the jump feels the same at any frame rate. */
+        float dt = camera_frame_dt();
+        cam.velocityY -= GRAVITY * dt;
+        if (cam.velocityY < -TERMINAL_VELOCITY) cam.velocityY = -TERMINAL_VELOCITY;
+
+        /* Move in steps of at most 0.4 blocks so a fast fall can't tunnel through a floor. */
+        float dy = cam.velocityY * dt;
+        int steps = (int)ceilf(fabsf(dy) / 0.4f);
+        if (steps < 1) steps = 1;
+        float sy = dy / (float)steps;
+        for (int i = 0; i < steps; i++) {
+            float ny = cam.y + sy;
+            if (!camera_check_collision(cam.x, ny, cam.z)) {
+                cam.y = ny;
+            } else {
+                /* Hit floor or ceiling: bisect to the surface, stop vertical motion. */
+                float lo = cam.y, hi = ny;
+                for (int k = 0; k < 8; k++) {
+                    float mid = 0.5f * (lo + hi);
+                    if (camera_check_collision(cam.x, mid, cam.z)) hi = mid; else lo = mid;
+                }
+                cam.y = lo;
+                cam.velocityY = 0.0f;
+                break;
+            }
+        }
+        cam.onGround = (cam.velocityY <= 0.0f) &&
+                       camera_check_collision(cam.x, cam.y - GROUND_SNAP, cam.z);
     }
 
     /* Keep the camera inside the world (blocks span -0.5 .. SIZE-0.5). */
@@ -203,25 +262,24 @@ void camera_update(void)
         if (cam.x > hix) cam.x = hix;
         if (cam.z < loz) cam.z = loz;
         if (cam.z > hiz) cam.z = hiz;
-        if (cam.y < -0.5f + cam.halfHeight) cam.y = -0.5f + cam.halfHeight;
+        if (cam.y < -0.5f + PLAYER_EYE_BELOW) cam.y = -0.5f + PLAYER_EYE_BELOW;
         if (cam.y > (float)WORLD_Y + 8.0f)  cam.y = (float)WORLD_Y + 8.0f;
     }
 
     /* Apply velocity damping */
     cam.velocityX *= 0.9f;
-    cam.velocityY *= 0.9f;
     cam.velocityZ *= 0.9f;
 }
 
 /* Snap camera to sit on top of the highest solid block beneath it. */
 void camera_resolve_ground(void)
 {
-    float cameraBottom = cam.y - cam.halfHeight;
+    float cameraBottom = cam.y - PLAYER_EYE_BELOW;
     float groundY = camera_find_ground(cam.x, cam.z, cameraBottom);
 
     if (groundY >= 0.0f && cameraBottom <= groundY + GROUND_SNAP) {
         /* On or very close to ground - snap to it */
-        cam.y = groundY + cam.halfHeight;
+        cam.y = groundY + PLAYER_EYE_BELOW;
         cam.onGround = true;
     } else {
         cam.onGround = false;

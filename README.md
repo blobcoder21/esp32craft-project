@@ -8,14 +8,13 @@ Aimed at the ESP32-S3 (N16R8 dev boards) today, with the ESP32-S31 as the next t
 
 - Procedural world: 64×32×64 blocks (128 KiB, held in PSRAM), generated at boot with layered 3D Perlin noise. Stone, dirt, grass, a single water layer, and trees (wood + leaves).
 - Software renderer: view transform, near-plane polygon clipping, frustum culling, back-face culling, hidden-face removal against neighbouring blocks, then barycentric triangle fill with black edge outlines. Far-to-near painter's algorithm, no z-test.
-- Free-fly camera with AABB collision against solid blocks. Yaw and pitch, ~103° horizontal FOV.
+- First-person player (2 blocks tall) with gravity, jumping and AABB collision against solid blocks; `f` toggles a free-fly mode. Yaw and pitch, ~103° horizontal FOV.
 - Break and place blocks via a DDA raycast from the crosshair (5 block reach). Placing is refused if the block would overlap the camera.
 - Controls over USB serial (Serial/JTAG), plus three spare GPIO buttons.
 
 ## Not done yet
 
 - Textures. `spritesheet.h` / `spritesheet.bmp` (8×8 tiles of 16×16 px, RGB565) are in the repo but not wired into the renderer; faces use flat per-block colours with top/side/bottom shading.
-- Gravity and jumping. Movement is currently free-fly (`q`/`e` for up/down).
 - Block selection. Placing always places stone.
 - Greedy meshing and LOD. Render distance is a fixed 10 blocks, with a 2048-voxel draw list, which is the main performance knob.
 - Touch input. The XPT2046 driver (`main/touch.c`) is in the tree but not built or initialised. See the note below.
@@ -72,7 +71,9 @@ Open a terminal on the board's USB serial port and type. Serial has no key-up ev
 | ------------------ | -------------------------------------------------- |
 | `w` `s`            | Forward / back                                     |
 | `a` `d`            | Strafe left / right                                |
-| `q` `e`            | Up / down                                          |
+| `space`            | Jump                                               |
+| `f`                | Toggle free-fly                                    |
+| `q` `e`            | Up / down (free-fly only)                          |
 | Arrow left / right | Yaw                                                |
 | Arrow up / down    | Pitch                                              |
 | `b`                | Break the block under the crosshair                |

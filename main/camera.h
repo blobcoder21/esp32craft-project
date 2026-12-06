@@ -2,6 +2,7 @@
 #define _CAMERA_H_
 
 #include <stdint.h>
+#include <stdbool.h>
 
 /*
  * Camera system for the voxel engine.
@@ -16,12 +17,29 @@ struct Camera {
     float pitch;            /* Vertical rotation in degrees */
     float velocityX, velocityY, velocityZ;
     float halfWidth;        /* Half-width of collision box (0.5 = 1 block wide) */
-    float halfHeight;       /* Half-height of collision box (0.5 = 1 block tall) */
     float halfDepth;        /* Half-depth of collision box (0.5 = 1 block deep) */
-    bool onGround;          /* Whether camera is on ground (for jumping) */
+    bool onGround;          /* Standing on a solid block (valid after camera_update) */
+    bool flying;            /* Free-fly mode: no gravity, velocityY is per-frame (q/e) */
 };
 
+/* Player is 2 blocks tall. cam.y is the EYE position; the collision box runs
+ * from PLAYER_EYE_BELOW under the eye (feet) to PLAYER_HEAD_ABOVE over it. */
+#define PLAYER_EYE_BELOW   1.8f
+#define PLAYER_HEAD_ABOVE  0.2f
+
+/* Walking physics (blocks, seconds). Jump apex = v^2 / 2g = ~1.27 blocks,
+ * enough to climb one block but not two. */
+#define GRAVITY            32.0f
+#define JUMP_SPEED         9.0f
+#define TERMINAL_VELOCITY  30.0f
+
 extern struct Camera cam;
+
+/* Jump if standing on the ground (no-op in the air or while flying). */
+void camera_jump(void);
+
+/* Toggle free-fly mode. */
+void camera_toggle_fly(void);
 
 /* Initialize camera to default position and angles. */
 void camera_init(void);
