@@ -2,6 +2,7 @@
 
 #include "esp_log.h"
 #include "esp_heap_caps.h"
+#include "esp_random.h"
 #include "math.h"
 
 #include <string.h>
@@ -100,26 +101,28 @@ const struct BlockDef *get_block_def(uint8_t bt)
 /* Perlin noise (for terrain generation)                                      */
 /* -------------------------------------------------------------------------- */
 
-static const int PERM[256] = {
-    151,160,137,91,90,15,131,13,201,95,96,53,194,233,7,225,
-    140,36,103,30,69,142,8,99,37,240,21,10,23,190,6,148,
-    247,120,234,75,0,26,197,62,94,252,219,203,117,35,11,32,
-    57,177,33,88,237,149,56,87,174,20,125,136,171,168,68,175,
-    74,165,71,134,139,48,27,166,77,146,158,231,83,111,229,
-    122,60,211,133,230,220,105,92,41,55,46,245,40,244,
-    102,143,54,65,25,63,161,1,216,80,73,209,76,132,187,208,
-    89,18,169,200,196,135,130,116,188,159,86,164,100,109,
-    198,173,186,3,64,52,217,226,250,124,123,5,202,38,
-    147,118,126,255,82,85,212,207,206,59,227,47,16,58,17,
-    182,189,28,42,223,183,170,213,119,248,152,2,44,
-    154,163,70,221,153,101,155,167,43,172,9,129,22,39,
-    253,19,98,108,110,79,113,224,232,178,185,112,104,218,
-    246,97,228,251,34,242,193,238,210,144,12,191,179,162,
-    241,81,51,145,235,249,14,239,107,49,192,214,31,181,
-    199,106,157,184,84,204,176,115,121,50,45,127,4,150,254,
-    138,236,205,93,222,114,67,29,24,72,243,141,128,195,78,
-    66,215,61,156,180
-};
+/* Permutation table, shuffled at world generation (Fisher-Yates) from a seed. */
+static uint8_t PERM[256];
+static uint32_t s_seed;
+
+static uint32_t xorshift32(uint32_t *st)
+{
+    uint32_t x = *st;
+    x ^= x << 13;
+    x ^= x >> 17;
+    x ^= x << 5;
+    return *st = x;
+}
+
+static void perm_init(uint32_t seed)
+{
+    uint32_t st = seed ? seed : 1u;          /* xorshift must not start at 0 */
+    for (int i = 0; i < 256; i++) PERM[i] = (uint8_t)i;
+    for (int i = 255; i > 0; i--) {
+        int j = (int)(xorshift32(&st) % (uint32_t)(i + 1));
+        uint8_t t = PERM[i]; PERM[i] = PERM[j]; PERM[j] = t;
+    }
+}
 
 static float fade(float t) { return t * t * t * (t * (t * 6.0f - 15.0f) + 10.0f); }
 static float lerp_float(float t, float a, float b) { return a + t * (b - a); }
@@ -176,7 +179,7 @@ static int column_height(int x, int z)
 /* Cheap deterministic hash for tree placement. */
 static uint32_t hash2(int x, int z)
 {
-    uint32_t h = (uint32_t)x * 374761393u + (uint32_t)z * 668265263u;
+    uint32_t h = (uint32_t)x * 374761393u + (uint32_t)z * 668265263u + s_seed * 2246822519u;
     h = (h ^ (h >> 13)) * 1274126177u;
     return h ^ (h >> 16);
 }
@@ -200,6 +203,15 @@ static void place_tree(int x, int base, int z)
 
 bool world_generate(void)
 {
+    /* CONFIG_WORLD_SEED == 0 -> new random world every boot. */
+#if defined(CONFIG_WORLD_SEED) && CONFIG_WORLD_SEED != 0
+    s_seed = (uint32_t)CONFIG_WORLD_SEED;
+#else
+    s_seed = esp_random() & 0x7FFFFFFFu;   /* 31 bits so it fits a Kconfig int */
+#endif
+    perm_init(s_seed);
+    ESP_LOGI(TAG, "World seed: %u (set WORLD_SEED in menuconfig to reuse it)", (unsigned)s_seed);
+
     const size_t bytes = (size_t)WORLD_X * WORLD_Y * WORLD_Z;
     if (g_voxels == NULL) {
         g_voxels = (uint8_t *)heap_caps_calloc(1, bytes, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
