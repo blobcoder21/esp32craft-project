@@ -430,7 +430,9 @@ static bool raycast_voxel(float maxDist,
             tMaxZ += tDeltaZ;
         }
 
-        if (!in_chunk_bounds(x, y, z)) return false;
+        /* Keep marching through out-of-world cells (e.g. camera above the top
+         * layer) until the reach limit; they just can't be hit. */
+        if (!in_chunk_bounds(x, y, z)) continue;
         if (is_voxel_solid(x, y, z)) {
             *hitX = x;   *hitY = y;   *hitZ = z;
             *placeX = px; *placeY = py; *placeZ = pz;
@@ -443,6 +445,7 @@ void renderer_break_block(void)
 {
     int hx, hy, hz, ax, ay, az;
     if (raycast_voxel(BLOCK_REACH, &hx, &hy, &hz, &ax, &ay, &az)) {
+        if (hy == 0) return;   /* keep the bedrock layer */
         set_voxel_type(hx, hy, hz, BLOCK_AIR);
     }
 }
@@ -451,6 +454,10 @@ void renderer_place_block(void)
 {
     int hx, hy, hz, ax, ay, az;
     if (!raycast_voxel(BLOCK_REACH, &hx, &hy, &hz, &ax, &ay, &az)) {
+        return;
+    }
+
+    if (!in_chunk_bounds(ax, ay, az)) {
         return;
     }
 
