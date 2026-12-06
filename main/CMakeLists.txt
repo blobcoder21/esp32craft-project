@@ -6,6 +6,7 @@ idf_component_register(
         "camera.c"
         "world.c"
         "renderer.c"
+        "greedy_meshing.c"
     INCLUDE_DIRS "."
     REQUIRES
         esp_driver_spi

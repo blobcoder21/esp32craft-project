@@ -16,7 +16,10 @@
 #include "camera.h"
 #include "world.h"
 #include "renderer.h"
+#include "greedy_meshing.h"
 #include "timing.h"
+#define CONFIG_DEBUG_TIMING 1
+
 
 #include "esp_log.h"
 #include "esp_timer.h"
@@ -96,6 +99,16 @@ void app_main(void)
             input_println("Block placed.");
         }
 
+        /* Toggle render mode (legacy <-> greedy) */
+        if (input_mode_toggled()) {
+            RenderMode cur = renderer_get_mode();
+            RenderMode next = (cur == RENDER_MODE_LEGACY) ? RENDER_MODE_GREEDY : RENDER_MODE_LEGACY;
+            renderer_set_mode(next);
+            char msg[64];
+            snprintf(msg, sizeof(msg), "Render mode: %s", next == RENDER_MODE_GREEDY ? "GREEDY" : "LEGACY");
+            input_println(msg);
+        }
+
         TIMING_MARK(T_INPUT);
 
         /* Apply velocity-based movement (X/Y/Z) with collision. */
@@ -173,6 +186,15 @@ void app_main(void)
                      (long long)flush_us,
                      (long long)total_us,
                      fps);
+
+            /* Greedy mesh stats */
+            if (renderer_get_mode() == RENDER_MODE_GREEDY) {
+                int quad_count = greedy_mesh_get_quad_count();
+                ESP_LOGI("greedy_mesh",
+                         "quads=%d, build_time=%lldus",
+                         quad_count,
+                         (long long)g_greedy_mesh.build_time_us);
+            }
         }
 #endif
 

@@ -1,0 +1,413 @@
+#include "greedy_meshing.h"
+#include "world.h"
+#include "camera.h"
+#include "timing.h"
+#include "esp_log.h"
+#include "esp_timer.h"
+#include "esp_heap_caps.h"
+#include "math.h"
+#include <string.h>
+#include "render_primitives.h"
+
+static const char *TAG = "greedy_mesh";
+
+/* Global greedy mesh instance */
+GreedyMesh g_greedy_mesh = { .quads = NULL, .count = 0, .capacity = 0, .build_time_us = 0 };
+
+/* Initialize the greedy mesh (allocates PSRAM). Returns true on success. */
+bool greedy_mesh_init(void)
+{
+    if (g_greedy_mesh.quads != NULL) {
+        return true;  /* Already initialized */
+    }
+
+    g_greedy_mesh.quads = heap_caps_malloc(sizeof(GreedyQuad) * MAX_GREEDY_QUADS, MALLOC_CAP_SPIRAM);
+    if (g_greedy_mesh.quads == NULL) {
+        ESP_LOGE(TAG, "Failed to allocate greedy mesh quads in PSRAM!");
+        return false;
+    }
+    g_greedy_mesh.capacity = MAX_GREEDY_QUADS;
+    g_greedy_mesh.count = 0;
+    g_greedy_mesh.build_time_us = 0;
+
+    ESP_LOGI(TAG, "Greedy mesh initialized: %d quads capacity", MAX_GREEDY_QUADS);
+    return true;
+}
+
+/* Face directions (matching FACE_DIR in world.h) */
+static const int FACE_NORMALS[6][3] = {
+    { 1,  0,  0},  /* +X right */
+    { -1,  0,  0}, /* -X left */
+    { 0,  1,  0},  /* +Y top */
+    { 0, -1,  0},  /* -Y bottom */
+    { 0,  0,  1},  /* +Z front */
+    { 0,  0, -1},  /* -Z back */
+};
+
+/* For each face direction, which two axes form the 2D plane of the face */
+/* u = horizontal axis in the face plane, v = vertical axis in the face plane */
+static const int FACE_U_AXIS[6] = { 2, 2, 0, 0, 0, 0 };  /* Z, Z, X, X, X, X */
+static const int FACE_V_AXIS[6] = { 1, 1, 2, 2, 1, 1 };  /* Y, Y, Z, Z, Y, Y */
+
+/* Face winding order: vertices ordered clockwise when viewed from outside */
+static const float FACE_QUAD_VERTS[6][4][3] = {
+    /* Right (+X): u=Z, v=Y */
+    {{ 0.5f, -0.5f, -0.5f}, { 0.5f, -0.5f,  0.5f}, { 0.5f,  0.5f,  0.5f}, { 0.5f,  0.5f, -0.5f}},
+    /* Left (-X): u=Z, v=Y */
+    {{-0.5f, -0.5f,  0.5f}, {-0.5f, -0.5f, -0.5f}, {-0.5f,  0.5f, -0.5f}, {-0.5f,  0.5f,  0.5f}},
+    /* Top (+Y): u=X, v=Z */
+    {{-0.5f,  0.5f, -0.5f}, { 0.5f,  0.5f, -0.5f}, { 0.5f,  0.5f,  0.5f}, {-0.5f,  0.5f,  0.5f}},
+    /* Bottom (-Y): u=X, v=Z */
+    {{-0.5f, -0.5f,  0.5f}, { 0.5f, -0.5f,  0.5f}, { 0.5f, -0.5f, -0.5f}, {-0.5f, -0.5f, -0.5f}},
+    /* Front (+Z): u=X, v=Y */
+    {{-0.5f, -0.5f,  0.5f}, { 0.5f, -0.5f,  0.5f}, { 0.5f,  0.5f,  0.5f}, {-0.5f,  0.5f,  0.5f}},
+    /* Back (-Z): u=X, v=Y */
+    {{ 0.5f, -0.5f, -0.5f}, {-0.5f, -0.5f, -0.5f}, {-0.5f,  0.5f, -0.5f}, { 0.5f,  0.5f, -0.5f}},
+};
+
+/* Check if a face between self and neighbor is exposed and mergeable.
+ * Only merge faces with the SAME block type. */
+bool greedy_face_exposed(uint8_t self, uint8_t neighbor)
+{
+    if (neighbor == BLOCK_AIR) return true;
+    const struct BlockDef *ndef = get_block_def(neighbor);
+    if (ndef->solid) return false;
+    return neighbor != self;  /* Only merge same block type */
+}
+
+/* Comparison function for qsort (back-to-front for painter's algorithm) */
+static int greedy_quad_compare(const void *a, const void *b)
+{
+    const GreedyQuad *qa = (const GreedyQuad *)a;
+    const GreedyQuad *qb = (const GreedyQuad *)b;
+    if (qa->dist_sq != qb->dist_sq)
+        return (qa->dist_sq < qb->dist_sq) ? 1 : -1;
+    return (int)qa->face - (int)qb->face;
+}
+
+/* Build mask for a single slice and face direction.
+ * Returns true if any faces in this slice. */
+static bool build_slice_mask(int slice_coord, int face,
+                             int dim_u, int dim_v,
+                             uint8_t *mask, int *out_min_u, int *out_min_v,
+                             int *out_max_u, int *out_max_v)
+{
+    const int u_axis = FACE_U_AXIS[face];
+    const int v_axis = FACE_V_AXIS[face];
+    const int w_axis = 3 - u_axis - v_axis;  /* The slice axis (0=X, 1=Y, 2=Z) */
+    const int *normal = FACE_NORMALS[face];
+    (void)normal;  /* unused in this function */
+
+    bool any = false;
+    *out_min_u = dim_u; *out_min_v = dim_v;
+    *out_max_u = -1; *out_max_v = -1;
+
+    for (int v = 0; v < dim_v; v++) {
+        for (int u = 0; u < dim_u; u++) {
+            int coords[3];
+            coords[w_axis] = slice_coord;
+            coords[u_axis] = u;
+            coords[v_axis] = v;
+
+            int x = coords[0], y = coords[1], z = coords[2];
+
+            /* Current voxel */
+            uint8_t self = voxel_at_unchecked(x, y, z);
+            if (self == BLOCK_AIR) {
+                mask[v * dim_u + u] = 0;
+                continue;
+            }
+
+            /* Neighbor in face direction */
+            int nx = x + normal[0];
+            int ny = y + normal[1];
+            int nz = z + normal[2];
+            uint8_t neighbor;
+
+            if (!in_chunk_bounds(nx, ny, nz)) {
+                neighbor = BLOCK_AIR;
+            } else {
+                neighbor = voxel_at_unchecked(nx, ny, nz);
+            }
+
+            if (greedy_face_exposed(self, neighbor)) {
+                mask[v * dim_u + u] = self;  /* Store block type for merging */
+                any = true;
+                if (u < *out_min_u) *out_min_u = u;
+                if (u > *out_max_u) *out_max_u = u;
+                if (v < *out_min_v) *out_min_v = v;
+                if (v > *out_max_v) *out_max_v = v;
+            } else {
+                mask[v * dim_u + u] = 0;
+            }
+        }
+    }
+    return any;
+}
+
+/* Greedy mesh a single 2D slice for one face direction.
+ * Emits quads into g_greedy_mesh.quads. */
+static void greedy_mesh_slice(int slice_coord, int face,
+                              int dim_u, int dim_v,
+                              uint8_t *mask)
+{
+    const int *normal = FACE_NORMALS[face];
+    const int u_axis = FACE_U_AXIS[face];
+    const int v_axis = FACE_V_AXIS[face];
+    const int w_axis = 3 - u_axis - v_axis;
+
+    for (int v = 0; v < dim_v; v++) {
+        int u = 0;
+        while (u < dim_u) {
+            uint8_t block_type = mask[v * dim_u + u];
+            if (block_type == 0) {
+                u++;
+                continue;
+            }
+
+            /* Compute width: extend right while same block type */
+            int w = 1;
+            while (u + w < dim_u && mask[v * dim_u + u + w] == block_type) {
+                w++;
+            }
+
+            /* Compute height: extend down while all columns have same block type */
+            int h = 1;
+            bool done = false;
+            while (v + h < dim_v && !done) {
+                for (int k = 0; k < w; k++) {
+                    if (mask[(v + h) * dim_u + u + k] != block_type) {
+                        done = true;
+                        break;
+                    }
+                }
+                if (!done) h++;
+            }
+
+            /* Emit quad */
+            if (g_greedy_mesh.count >= MAX_GREEDY_QUADS) {
+                ESP_LOGW(TAG, "Max quads reached (%d), stopping", MAX_GREEDY_QUADS);
+                return;
+            }
+
+            /* Convert (u,v) back to world coordinates */
+            int coords[3];
+            coords[w_axis] = slice_coord;
+            coords[u_axis] = u;
+            coords[v_axis] = v;
+
+            int qx = coords[0];
+            int qy = coords[1];
+            int qz = coords[2];
+
+            /* Quad extends w in u direction, h in v direction */
+            int qu[3] = {0, 0, 0};
+            int qv[3] = {0, 0, 0};
+            qu[u_axis] = w;
+            qv[v_axis] = h;
+
+            /* Quad minimum corner is at (qx, qy, qz) - the voxel coordinates */
+            /* But we need to be careful: the face is on the boundary */
+            /* For +X face, the face is at x+0.5, spanning y-0.5..y+0.5, z-0.5..z+0.5 */
+            /* A merged quad of width w in Z, height h in Y spans z..z+w, y..y+h */
+
+            GreedyQuad *quad = &g_greedy_mesh.quads[g_greedy_mesh.count];
+            quad->x = qx;
+            quad->y = qy;
+            quad->z = qz;
+            quad->w = w;
+            quad->h = h;
+            quad->face = face;
+            quad->block_type = block_type;
+
+            /* Compute distance for sorting (use center of the face) */
+            float fx = qx + 0.5f * normal[0] + 0.5f * qu[0];
+            float fy = qy + 0.5f * normal[1] + 0.5f * qv[1];
+            float fz = qz + 0.5f * normal[2];
+
+            float dx = fx - cam.x;
+            float dy = fy - cam.y;
+            float dz = fz - cam.z;
+            quad->dist_sq = dx*dx + dy*dy + dz*dz;
+
+            g_greedy_mesh.count++;
+
+            /* Zero out the mask region */
+            for (int vv = 0; vv < h; vv++) {
+                for (int uu = 0; uu < w; uu++) {
+                    mask[(v + vv) * dim_u + u + uu] = 0;
+                }
+            }
+
+            u += w;
+        }
+    }
+}
+
+/* Build the complete greedy mesh for all 6 face directions. */
+void greedy_mesh_build(void)
+{
+    int64_t start = esp_timer_get_time();
+
+    g_greedy_mesh.count = 0;
+
+    /* Allocate mask buffer (max slice size is 64x64 = 4096) */
+    static uint8_t mask[64 * 64];
+
+    /* Process each of the 6 face directions */
+    for (int face = 0; face < 6; face++) {
+        const int u_axis = FACE_U_AXIS[face];
+        const int v_axis = FACE_V_AXIS[face];
+        const int w_axis = 3 - u_axis - v_axis;
+
+        int dim_u = (u_axis == 0) ? WORLD_X : (u_axis == 1) ? WORLD_Y : WORLD_Z;
+        int dim_v = (v_axis == 0) ? WORLD_X : (v_axis == 1) ? WORLD_Y : WORLD_Z;
+        int dim_w = (w_axis == 0) ? WORLD_X : (w_axis == 1) ? WORLD_Y : WORLD_Z;
+
+        /* For each slice along the face normal direction */
+        for (int slice = 0; slice < dim_w; slice++) {
+            int min_u, min_v, max_u, max_v;
+            if (!build_slice_mask(slice, face, dim_u, dim_v, mask,
+                                  &min_u, &min_v, &max_u, &max_v)) {
+                continue;  /* No faces in this slice */
+            }
+
+            /* Only process the bounding box of active cells */
+            if (min_u <= max_u && min_v <= max_v) {
+                greedy_mesh_slice(slice, face, dim_u, dim_v, mask);
+            }
+        }
+    }
+
+    /* Sort quads back-to-front for painter's algorithm */
+    qsort(g_greedy_mesh.quads, g_greedy_mesh.count, sizeof(GreedyQuad),
+          greedy_quad_compare);
+
+    g_greedy_mesh.build_time_us = esp_timer_get_time() - start;
+
+    ESP_LOGI(TAG, "Built greedy mesh: %d quads in %lld us",
+             g_greedy_mesh.count, (long long)g_greedy_mesh.build_time_us);
+}
+
+/* Draw a single greedy quad (similar to draw_voxel_face but for merged quads) */
+static void draw_greedy_quad(const GreedyQuad *quad)
+{
+    const struct BlockDef *def = get_block_def(quad->block_type);
+    uint16_t baseColor = def->flatColor;
+
+    /* Face shading */
+    float shadeFactor;
+    if (quad->face == FACE_TOP)       shadeFactor = 1.15f;
+    else if (quad->face == FACE_BOTTOM) shadeFactor = 0.65f;
+    else                               shadeFactor = 0.85f;
+
+    int r = (int)((baseColor >> 11) & 0x1F);
+    int g = (int)((baseColor >> 5) & 0x3F);
+    int b = (int)(baseColor & 0x1F);
+    r = (int)(r * shadeFactor); if (r > 31) r = 31;
+    g = (int)(g * shadeFactor); if (g > 63) g = 63;
+    b = (int)(b * shadeFactor); if (b > 31) b = 31;
+    uint16_t shadedColor = (uint16_t)((r << 11) | (g << 5) | b);
+
+    /* Get the 4 corners of the merged quad in world space */
+    const int *normal = FACE_NORMALS[quad->face];
+    const int u_axis = FACE_U_AXIS[quad->face];
+    const int v_axis = FACE_V_AXIS[quad->face];
+
+    /* Base position (minimum corner of the quad on the voxel grid) */
+    float bx = quad->x + 0.5f * normal[0];
+    float by = quad->y + 0.5f * normal[1];
+    float bz = quad->z + 0.5f * normal[2];
+
+    /* U and V vectors in world space (each voxel is 1 unit) */
+    float ux = (u_axis == 0) ? 1.0f : 0.0f;
+    float uy = (u_axis == 1) ? 1.0f : 0.0f;
+    float uz = (u_axis == 2) ? 1.0f : 0.0f;
+
+    float vx = (v_axis == 0) ? 1.0f : 0.0f;
+    float vy = (v_axis == 1) ? 1.0f : 0.0f;
+    float vz = (v_axis == 2) ? 1.0f : 0.0f;
+
+    /* Transform 4 corners to view space */
+    float viewV[4][3];
+    for (int i = 0; i < 4; i++) {
+        /* FACE_QUAD_VERTS gives local coords for a single voxel face */
+        /* Scale by quad dimensions */
+        float lx = FACE_QUAD_VERTS[quad->face][i][0];
+        float ly = FACE_QUAD_VERTS[quad->face][i][1];
+        float lz = FACE_QUAD_VERTS[quad->face][i][2];
+
+        /* Map local [-0.5, 0.5] to [0, w] or [0, h] */
+        float u_coord, v_coord;
+        if (quad->face == FACE_RIGHT || quad->face == FACE_LEFT) {
+            u_coord = (lz + 0.5f) * quad->w;
+            v_coord = (ly + 0.5f) * quad->h;
+        } else if (quad->face == FACE_TOP || quad->face == FACE_BOTTOM) {
+            u_coord = (lx + 0.5f) * quad->w;
+            v_coord = (lz + 0.5f) * quad->h;
+        } else {  /* FRONT, BACK */
+            u_coord = (lx + 0.5f) * quad->w;
+            v_coord = (ly + 0.5f) * quad->h;
+        }
+
+        float wx = bx + ux * u_coord + vx * v_coord;
+        float wy = by + uy * u_coord + vy * v_coord;
+        float wz = bz + uz * u_coord + vz * v_coord;
+
+        camera_view_transform(wx, wy, wz,
+                              &viewV[i][0], &viewV[i][1], &viewV[i][2]);
+    }
+
+    if (frustum_cull(viewV)) {
+        return;
+    }
+
+    /* Clip against near plane */
+    float clipped[5][3];
+    int n = clip_near(viewV, 4, clipped);
+    if (n < 3) return;
+
+    /* Project to screen */
+    int px[5], py[5];
+    for (int i = 0; i < n; i++) {
+        float s = FOV / clipped[i][2];
+        px[i] = (int)(SCR_W / 2 + clipped[i][0] * s);
+        py[i] = (int)(SCR_H / 2 - clipped[i][1] * s);
+    }
+
+    /* Fan triangulate and outline */
+    for (int i = 1; i < n - 1; i++) {
+        fill_triangle_fb(px[0], py[0], px[i], py[i], px[i+1], py[i+1], shadedColor);
+    }
+    for (int i = 0; i < n; i++) {
+        draw_outline(px[i], py[i], px[(i+1)%n], py[(i+1)%n]);
+    }
+}
+
+/* Single-core render */
+void greedy_mesh_render(void)
+{
+    for (int i = 0; i < g_greedy_mesh.count; i++) {
+        draw_greedy_quad(&g_greedy_mesh.quads[i]);
+    }
+}
+
+/* Two-core render range */
+void greedy_mesh_render_range(int y_min, int y_max)
+{
+    set_y_range(y_min, y_max);
+    for (int i = 0; i < g_greedy_mesh.count; i++) {
+        draw_greedy_quad(&g_greedy_mesh.quads[i]);
+    }
+}
+
+int greedy_mesh_get_quad_count(void)
+{
+    return g_greedy_mesh.count;
+}
+
+void greedy_mesh_reset(void)
+{
+    g_greedy_mesh.count = 0;
+    g_greedy_mesh.build_time_us = 0;
+}

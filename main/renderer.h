@@ -23,6 +23,16 @@
  * turning look fisheye-y. */
 #define FOV          128.0f
 
+/* Rendering mode selection */
+typedef enum {
+    RENDER_MODE_LEGACY = 0,      /* Per-voxel face generation (original) */
+    RENDER_MODE_GREEDY = 1,      /* Greedy meshing (merged quads) */
+} RenderMode;
+
+/* Get/set current render mode */
+RenderMode renderer_get_mode(void);
+void renderer_set_mode(RenderMode mode);
+
 /* Initialize the renderer (clear framebuffer, etc.). */
 void renderer_init(void);
 
@@ -70,5 +80,11 @@ void render_task_queue_push_batch(const RenderTask *tasks, int count);
 
 /* Process tasks from queue (used by both cores in Step 3) */
 void render_task_process_queue(int y_min, int y_max);
+
+/* Invalidate greedy mesh (call after block placement/destruction) */
+void renderer_invalidate_greedy_mesh(void);
+
+/* Check if greedy mesh is valid */
+bool renderer_greedy_mesh_valid(void);
 
 #endif /* _RENDERER_H_ */

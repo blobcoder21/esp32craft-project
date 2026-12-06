@@ -4,6 +4,10 @@
 #include "display.h"
 #include "config.h"
 #include "timing.h"
+#include "greedy_meshing.h"
+#include "render_primitives.h"
+#define CONFIG_DEBUG_TIMING 1
+
 
 #include "esp_log.h"
 #include "math.h"
@@ -19,75 +23,85 @@
 
 static const char *TAG = "renderer";
 
-/* Screen dimensions (from display driver) */
-#define SCR_W  ((int)g_lcd_width)
-#define SCR_H  ((int)g_lcd_height)
+/* Current render mode */
+static RenderMode s_render_mode = RENDER_MODE_LEGACY;
+
+/* Greedy mesh dirty flag */
+static bool s_greedy_mesh_dirty = true;
 
 /* Framebuffer and z-buffer pointers (PSRAM) */
-static uint16_t *s_fb = NULL;
+uint16_t *g_fb = NULL;
 static uint16_t *s_zbuf = NULL;   /* kept for display driver; unused: painter's algorithm */
+
+/* Thread-local y-range for clipping (Step 2: two-core) */
+__thread int g_y_min;
+__thread int g_y_max;
+__thread bool g_y_range_init = false;
 
 /* -------------------------------------------------------------------------- */
 /* Framebuffer pixel access                                                   */
 /* -------------------------------------------------------------------------- */
 
-/* ESP32-S3 is little-endian; ILI9341 expects RGB565 MSB-first (big-endian).
- * Swap bytes before writing to framebuffer so the flush can send raw data. */
-static inline uint16_t SWAP16(uint16_t c)
-{
-    return (uint16_t)(((c) << 8) | ((c) >> 8));
-}
-
-/* Thread-local y-range for clipping (Step 2: two-core) */
-static __thread int s_y_min;
-static __thread int s_y_max;
-static __thread bool s_y_range_init = false;
-
-/* Initialize thread-local y-range */
-static inline void init_y_range(void)
-{
-    if (!s_y_range_init) {
-        s_y_min = 0;
-        s_y_max = (int)g_lcd_height;
-        s_y_range_init = true;
-    }
-}
-
-/* Set y-range for current thread (called by renderer_render_draw_list_range) */
-static inline void set_y_range(int y_min, int y_max)
-{
-    init_y_range();
-    s_y_min = y_min;
-    s_y_max = y_max;
-}
-
-/* Get y-range for current thread */
-static inline void get_y_range(int *y_min, int *y_max)
-{
-    init_y_range();
-    *y_min = s_y_min;
-    *y_max = s_y_max;
-}
-
+/* Internal helper: write pixel with explicit y-range */
 static inline void fb_put_pixel_range(int x, int y, uint16_t color, int y_min, int y_max)
 {
     if (x < 0 || x >= SCR_W || y < y_min || y >= y_max) {
         return;
     }
-    s_fb[(size_t)y * (size_t)SCR_W + (size_t)x] = SWAP16(color);
+    g_fb[(size_t)y * (size_t)SCR_W + (size_t)x] = SWAP16(color);
 }
 
-static inline void fb_put_pixel(int x, int y, uint16_t color)
+/* Initialize thread-local y-range */
+void init_y_range(void)
 {
-    fb_put_pixel_range(x, y, color, s_y_min, s_y_max);
+    if (!g_y_range_init) {
+        g_y_min = 0;
+        g_y_max = (int)g_lcd_height;
+        g_y_range_init = true;
+    }
+}
+
+/* Set y-range for current thread (called by renderer_render_draw_list_range) */
+void set_y_range(int y_min, int y_max)
+{
+    init_y_range();
+    g_y_min = y_min;
+    g_y_max = y_max;
+}
+
+/* Get y-range for current thread */
+void get_y_range(int *y_min, int *y_max)
+{
+    init_y_range();
+    *y_min = g_y_min;
+    *y_max = g_y_max;
+}
+
+/* Check if y coordinate is in current thread's range */
+bool in_y_range(int y)
+{
+    init_y_range();
+    return (y >= g_y_min && y < g_y_max);
+}
+
+/* Write a single pixel to framebuffer with y-range clipping */
+void fb_put_pixel(int x, int y, uint16_t color)
+{
+    fb_put_pixel_range(x, y, color, g_y_min, g_y_max);
+}
+
+/* Swap bytes for RGB565 */
+uint16_t SWAP16(uint16_t c)
+{
+    return (uint16_t)(((c) << 8) | ((c) >> 8));
 }
 
 /* -------------------------------------------------------------------------- */
 /* Triangle rasterisation (barycentric, painter's order, no z-test)           */
 /* -------------------------------------------------------------------------- */
 
-static void fill_triangle_fb_range(int x0, int y0, int x1, int y1, int x2, int y2,
-                                   uint16_t color, int y_min, int y_max)
+void fill_triangle_fb_range(int x0, int y0, int x1, int y1, int x2, int y2,
+                            uint16_t color, int y_min, int y_max)
 {
     int minX = x0 < x1 ? (x0 < x2 ? x0 : x2) : (x1 < x2 ? x1 : x2);
     int maxX = x0 > x1 ? (x0 > x2 ? x0 : x2) : (x1 > x2 ? x1 : x2);
@@ -111,22 +125,22 @@ static void fill_triangle_fb_range(int x0, int y0, int x1, int y1, int x2, int y
             if (!inside) {
                 continue;
             }
-            s_fb[(size_t)y * (size_t)SCR_W + (size_t)x] = SWAP16(color);
+            g_fb[(size_t)y * (size_t)SCR_W + (size_t)x] = SWAP16(color);
         }
     }
 }
 
-static void fill_triangle_fb(int x0, int y0, int x1, int y1, int x2, int y2,
-                             uint16_t color)
+void fill_triangle_fb(int x0, int y0, int x1, int y1, int x2, int y2,
+                      uint16_t color)
 {
-    fill_triangle_fb_range(x0, y0, x1, y1, x2, y2, color, s_y_min, s_y_max);
+    fill_triangle_fb_range(x0, y0, x1, y1, x2, y2, color, g_y_min, g_y_max);
 }
 
 /* -------------------------------------------------------------------------- */
 /* Edge outline (black), only walks the on-screen part of the line            */
 /* -------------------------------------------------------------------------- */
 
-static void draw_outline_range(int x0, int y0, int x1, int y1, int y_min, int y_max)
+void draw_outline_range(int x0, int y0, int x1, int y1, int y_min, int y_max)
 {
     if (abs(x1 - x0) > abs(y1 - y0)) {
         if (x0 > x1) { int t = x0; x0 = x1; x1 = t; int ty = y0; y0 = y1; y1 = ty; }
@@ -149,9 +163,9 @@ static void draw_outline_range(int x0, int y0, int x1, int y1, int y_min, int y_
     }
 }
 
-static void draw_outline(int x0, int y0, int x1, int y1)
+void draw_outline(int x0, int y0, int x1, int y1)
 {
-    draw_outline_range(x0, y0, x1, y1, s_y_min, s_y_max);
+    draw_outline_range(x0, y0, x1, y1, g_y_min, g_y_max);
 }
 
 /* -------------------------------------------------------------------------- */
@@ -167,7 +181,7 @@ static void draw_outline(int x0, int y0, int x1, int y1)
 /* Returns true if the face is completely outside the viewing frustum.
  * A face is culled when ALL 4 vertices lie outside the same frustum plane.
  * The near plane is not culled here; draw_voxel_face polygon-clips against it. */
-static bool frustum_cull(const float viewV[4][3])
+bool frustum_cull(const float viewV[4][3])
 {
     float hx = (float)SCR_W / (2.0f * FOV);
     float hy = (float)SCR_H / (2.0f * FOV);
@@ -188,7 +202,7 @@ static bool frustum_cull(const float viewV[4][3])
 /* -------------------------------------------------------------------------- */
 /* Clip a convex polygon (view space) against the near plane z >= NEAR_CLIP.
  * Sutherland-Hodgman against a single plane; a quad yields at most 5 verts. */
-static int clip_near(const float in[][3], int n, float out[][3])
+int clip_near(const float in[][3], int n, float out[][3])
 {
     int m = 0;
     for (int i = 0; i < n; i++) {
@@ -416,8 +430,14 @@ void renderer_worker_task(void *arg)
     while (1) {
         xSemaphoreTake(s_worker_sem, portMAX_DELAY);
         set_y_range(s_worker_y_min, s_worker_y_max);
-        s_fb = display_fb_get();
-        draw_task_range(s_worker_y_min, s_worker_y_max);
+        g_fb = display_fb_get();
+
+        if (s_render_mode == RENDER_MODE_GREEDY) {
+            greedy_mesh_render_range(s_worker_y_min, s_worker_y_max);
+        } else {
+            draw_task_range(s_worker_y_min, s_worker_y_max);
+        }
+
         xSemaphoreGive(s_worker_done_sem);
     }
 }
@@ -440,14 +460,14 @@ void renderer_build_draw_list(void)
 #ifdef CONFIG_DEBUG_TIMING
     int64_t tm0 = esp_timer_get_time();
 #endif
-    if (s_fb == NULL || s_zbuf == NULL || g_voxels == NULL) {
+    if (g_fb == NULL || s_zbuf == NULL || g_voxels == NULL) {
         ESP_LOGE(TAG, "Framebuffer or world not allocated");
         s_draw_count = 0;
         return;
     }
 
     /* Re-fetch framebuffer */
-    s_fb = display_fb_get();
+    g_fb = display_fb_get();
 
     s_draw_count = 0;
 
@@ -541,11 +561,23 @@ list_full:
     qsort(task_batch, (size_t)task_count, sizeof(RenderTask), cmp_task_far_first);
     s_task_count = task_count;
 
+    /* Build greedy mesh if needed */
+    if (s_render_mode == RENDER_MODE_GREEDY && s_greedy_mesh_dirty) {
+        greedy_mesh_init();
+        greedy_mesh_build();
+        s_greedy_mesh_dirty = false;
+    }
+
 #ifdef CONFIG_DEBUG_TIMING
     int64_t tm2 = esp_timer_get_time();
     g_render_stats.buildUs  = tm1 - tm0;
     g_render_stats.sortUs   = tm2 - tm1;
     g_render_stats.voxels   = s_draw_count;
+    if (s_render_mode == RENDER_MODE_GREEDY) {
+        g_render_stats.faces = g_greedy_mesh.count;
+    } else {
+        g_render_stats.faces = s_task_count;
+    }
 #endif
 }
 
@@ -604,15 +636,20 @@ void renderer_render_world(void)
 void render_task_process_queue(int y_min, int y_max)
 {
     set_y_range(y_min, y_max);
-    s_fb = display_fb_get();
-    draw_task_range(y_min, y_max);
+    g_fb = display_fb_get();
+
+    if (s_render_mode == RENDER_MODE_GREEDY) {
+        greedy_mesh_render_range(y_min, y_max);
+    } else {
+        draw_task_range(y_min, y_max);
+    }
 }
 
 void renderer_init(void)
 {
-    s_fb = display_fb_get();
+    g_fb = display_fb_get();
     s_zbuf = display_zbuf_get();
-    ESP_LOGI(TAG, "Renderer init: FB=%p ZBUF=%p", (void *)s_fb, (void *)s_zbuf);
+    ESP_LOGI(TAG, "Renderer init: FB=%p ZBUF=%p", (void *)g_fb, (void *)s_zbuf);
 
     /* Create semaphores for worker task */
     s_worker_sem = xSemaphoreCreateBinary();
@@ -638,7 +675,7 @@ void renderer_init(void)
 void renderer_clear(void)
 {
     /* Step 1: Re-fetch back buffer pointer in case buffers were swapped during flush */
-    s_fb = display_fb_get();
+    g_fb = display_fb_get();
     display_fb_clear(0x867D);   /* Black */
     display_zbuf_clear();
 }
@@ -734,6 +771,7 @@ void renderer_break_block(void)
     if (raycast_voxel(BLOCK_REACH, &hx, &hy, &hz, &ax, &ay, &az)) {
         if (hy == 0) return;   /* keep the bedrock layer */
         set_voxel_type(hx, hy, hz, BLOCK_AIR);
+        renderer_invalidate_greedy_mesh();
     }
 }
 
@@ -760,6 +798,7 @@ void renderer_place_block(void)
     }
 
     set_voxel_type(ax, ay, az, BLOCK_STONE);
+    renderer_invalidate_greedy_mesh();
 }
 
 /* -------------------------------------------------------------------------- */
@@ -780,4 +819,32 @@ void renderer_draw_crosshair(void)
         fb_put_pixel(cx, cy + i, color);
         fb_put_pixel(cx, cy - i, color);
     }
+}
+
+/* -------------------------------------------------------------------------- */
+/* Render mode and greedy mesh management                                     */
+/* -------------------------------------------------------------------------- */
+
+RenderMode renderer_get_mode(void)
+{
+    return s_render_mode;
+}
+
+void renderer_set_mode(RenderMode mode)
+{
+    if (mode != s_render_mode) {
+        s_render_mode = mode;
+        s_greedy_mesh_dirty = true;
+        ESP_LOGI(TAG, "Render mode changed to %s", mode == RENDER_MODE_GREEDY ? "GREEDY" : "LEGACY");
+    }
+}
+
+void renderer_invalidate_greedy_mesh(void)
+{
+    s_greedy_mesh_dirty = true;
+}
+
+bool renderer_greedy_mesh_valid(void)
+{
+    return !s_greedy_mesh_dirty && g_greedy_mesh.count > 0;
 }

@@ -14,6 +14,7 @@
  *   f         - toggle free-fly
  *   q/e       - move up / down (free-fly only)
  *   b/p       - break / place block
+ *   m         - toggle render mode (legacy / greedy)
  *   arrow keys - camera: left/right yaw, up/down pitch
  *
  * Ported from espcraft.ino handleSerialInput() + handleGPIOInputStub().
@@ -39,6 +40,9 @@ bool input_jump_triggered(void);
 
 /* f pressed this frame (toggle free-fly). */
 bool input_fly_toggled(void);
+
+/* m pressed this frame (toggle render mode). */
+bool input_mode_toggled(void);
 
 /* Adjust camera yaw/pitch from input. */
 void input_look(float *yaw, float *pitch);

@@ -21,6 +21,7 @@ static bool s_break_triggered = false;
 static bool s_place_triggered = false;
 static bool s_jump_triggered = false;
 static bool s_fly_toggled = false;
+static bool s_mode_toggled = false;
 static float s_yaw_delta = 0.0f;
 static float s_pitch_delta = 0.0f;
 static float s_vel_x = 0.0f;
@@ -71,6 +72,7 @@ static void process_key(char c)
         case 'p': case 'P': s_place_triggered = true; break;
         case ' ':           s_jump_triggered = true; break;
         case 'f': case 'F': s_fly_toggled = true; break;
+        case 'm': case 'M': s_mode_toggled = true; break;
         default:
             ESP_LOGD(TAG, "Unknown command: %c", c);
             break;
@@ -144,6 +146,7 @@ void input_poll(void)
     s_place_triggered = false;
     s_jump_triggered = false;
     s_fly_toggled = false;
+    s_mode_toggled = false;
     s_vel_x = 0.0f;
     s_vel_y = 0.0f;
     s_vel_z = 0.0f;
@@ -197,4 +200,9 @@ void input_look(float *yaw, float *pitch)
     *pitch += s_pitch_delta;
     s_yaw_delta = 0.0f;
     s_pitch_delta = 0.0f;
+}
+
+bool input_mode_toggled(void)
+{
+    return s_mode_toggled;
 }
