@@ -346,12 +346,23 @@ static void draw_greedy_quad(const GreedyQuad *quad)
     const int u_axis = FACE_U_AXIS[quad->face];
     const int v_axis = FACE_V_AXIS[quad->face];
 
-    /* Base position (minimum corner of the quad on the voxel grid) */
-    float bx = quad->x + 0.5f * normal[0];
-    float by = quad->y + 0.5f * normal[1];
-    float bz = quad->z + 0.5f * normal[2];
+    /* Backface cull: camera must be on the outward side (matches legacy renderer).
+     * Use the face centre (coplanar with the whole merged quad) as the test point. */
+    float fc_x = quad->x + 0.5f * normal[0];
+    float fc_y = quad->y + 0.5f * normal[1];
+    float fc_z = quad->z + 0.5f * normal[2];
+    float d = (cam.x - fc_x) * normal[0]
+            + (cam.y - fc_y) * normal[1]
+            + (cam.z - fc_z) * normal[2];
+    if (d <= 0.0f) {
+        return;
+    }
 
-    /* U and V vectors in world space (each voxel is 1 unit) */
+    /* Base position (minimum corner of the quad on the voxel grid, in world space).
+     * quad->x/y/z is the minimum voxel corner. The face plane sits at
+     * voxel_pos + 0.5*normal, and the quad's min corner is further offset by
+     * -0.5*u_unit - 0.5*v_unit so u_coord/v_coord in [0,w]/[0,h] cover exactly
+     * the intended coplanar unit faces. */
     float ux = (u_axis == 0) ? 1.0f : 0.0f;
     float uy = (u_axis == 1) ? 1.0f : 0.0f;
     float uz = (u_axis == 2) ? 1.0f : 0.0f;
@@ -359,6 +370,10 @@ static void draw_greedy_quad(const GreedyQuad *quad)
     float vx = (v_axis == 0) ? 1.0f : 0.0f;
     float vy = (v_axis == 1) ? 1.0f : 0.0f;
     float vz = (v_axis == 2) ? 1.0f : 0.0f;
+
+    float bx = quad->x + 0.5f * normal[0] - 0.5f * ux - 0.5f * vx;
+    float by = quad->y + 0.5f * normal[1] - 0.5f * uy - 0.5f * vy;
+    float bz = quad->z + 0.5f * normal[2] - 0.5f * uz - 0.5f * vz;
 
     /* Transform 4 corners to view space */
     float viewV[4][3];
