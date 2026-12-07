@@ -86,9 +86,12 @@ static int greedy_quad_compare(const void *a, const void *b)
 }
 
 /* Build mask for a single slice and face direction.
- * Returns true if any faces in this slice. */
+ * Returns true if any faces in this slice.
+ * u/v are clamped to [u0,u1] / [v0,v1] so only voxels within the camera
+ * render-distance bounding box are considered. */
 static bool build_slice_mask(int slice_coord, int face,
                              int dim_u, int dim_v,
+                             int u0, int u1, int v0, int v1,
                              uint8_t *mask, int *out_min_u, int *out_min_v,
                              int *out_max_u, int *out_max_v)
 {
@@ -99,11 +102,11 @@ static bool build_slice_mask(int slice_coord, int face,
     (void)normal;  /* unused in this function */
 
     bool any = false;
-    *out_min_u = dim_u; *out_min_v = dim_v;
-    *out_max_u = -1; *out_max_v = -1;
+    *out_min_u = u1 + 1; *out_min_v = v1 + 1;
+    *out_max_u = u0 - 1; *out_max_v = v0 - 1;
 
-    for (int v = 0; v < dim_v; v++) {
-        for (int u = 0; u < dim_u; u++) {
+    for (int v = v0; v <= v1; v++) {
+        for (int u = u0; u <= u1; u++) {
             int coords[3];
             coords[w_axis] = slice_coord;
             coords[u_axis] = u;
@@ -146,18 +149,21 @@ static bool build_slice_mask(int slice_coord, int face,
 }
 
 /* Greedy mesh a single 2D slice for one face direction.
- * Emits quads into the target mesh buffer. */
+ * Emits quads into the target mesh buffer.
+ * u/v are clamped to [u0,u1] / [v0,v1] so only voxels within the camera
+ * render-distance bounding box are considered. */
 static void greedy_mesh_slice(GreedyMesh *mesh, int slice_coord, int face,
                               int dim_u, int dim_v,
+                              int u0, int u1, int v0, int v1,
                               uint8_t *mask)
 {
     const int u_axis = FACE_U_AXIS[face];
     const int v_axis = FACE_V_AXIS[face];
     const int w_axis = 3 - u_axis - v_axis;
 
-    for (int v = 0; v < dim_v; v++) {
-        int u = 0;
-        while (u < dim_u) {
+    for (int v = v0; v <= v1; v++) {
+        int u = u0;
+        while (u <= u1) {
             uint8_t block_type = mask[v * dim_u + u];
             if (block_type == 0) {
                 u++;
@@ -166,14 +172,14 @@ static void greedy_mesh_slice(GreedyMesh *mesh, int slice_coord, int face,
 
             /* Compute width: extend right while same block type */
             int w = 1;
-            while (u + w < dim_u && mask[v * dim_u + u + w] == block_type) {
+            while (u + w <= u1 && mask[v * dim_u + u + w] == block_type) {
                 w++;
             }
 
             /* Compute height: extend down while all columns have same block type */
             int h = 1;
             bool done = false;
-            while (v + h < dim_v && !done) {
+            while (v + h <= v1 && !done) {
                 for (int k = 0; k < w; k++) {
                     if (mask[(v + h) * dim_u + u + k] != block_type) {
                         done = true;
@@ -230,12 +236,37 @@ static void greedy_mesh_slice(GreedyMesh *mesh, int slice_coord, int face,
 /* Build the complete greedy mesh for all 6 face directions into the global mesh. */
 void greedy_mesh_build(void)
 {
-    greedy_mesh_build_into(&g_greedy_mesh);
+    /* Full-world bounds: cover the entire world (legacy single-buffer path).
+     * Distance is larger than any world dimension so clamping covers all axes. */
+    int max_dim = WORLD_X;
+    if (WORLD_Y > max_dim) max_dim = WORLD_Y;
+    if (WORLD_Z > max_dim) max_dim = WORLD_Z;
+    greedy_mesh_build_into(&g_greedy_mesh, WORLD_X / 2, WORLD_Y / 2, WORLD_Z / 2,
+                           max_dim);
+}
+
+/* Map a world axis (0=X, 1=Y, 2=Z) to its clamped [lo,hi] voxel range around
+ * a centre coordinate. dist is the render-distance radius; results are clamped
+ * to world bounds. */
+static void axis_range(int axis, int cx, int cy, int cz, int dist,
+                       int *lo, int *hi)
+{
+    int c = (axis == 0) ? cx : (axis == 1) ? cy : cz;
+    int size = (axis == 0) ? WORLD_X : (axis == 1) ? WORLD_Y : WORLD_Z;
+    int l = c - dist, h = c + dist;
+    if (l < 0) l = 0;
+    if (h >= size) h = size - 1;
+    *lo = l;
+    *hi = h;
 }
 
 /* Build the complete greedy mesh for all 6 face directions into a specific buffer.
- * Used by Core 1 for async double-buffered mesh generation. */
-void greedy_mesh_build_into(GreedyMesh *mesh)
+ * Used by Core 1 for async double-buffered mesh generation.
+ *
+ * Only voxels within `dist` blocks of (cx, cy, cz) are meshed. This caps the
+ * mesh to the camera's render-distance neighbourhood instead of scanning the
+ * entire 64x32x64 world, which was the dominant cost in greedy mode. */
+void greedy_mesh_build_into(GreedyMesh *mesh, int cx, int cy, int cz, int dist)
 {
     int64_t start = esp_timer_get_time();
 
@@ -255,17 +286,25 @@ void greedy_mesh_build_into(GreedyMesh *mesh)
         int dim_v = (v_axis == 0) ? WORLD_X : (v_axis == 1) ? WORLD_Y : WORLD_Z;
         int dim_w = (w_axis == 0) ? WORLD_X : (w_axis == 1) ? WORLD_Y : WORLD_Z;
 
-        /* For each slice along the face normal direction */
-        for (int slice = 0; slice < dim_w; slice++) {
+        /* Clamp each axis to the camera render-distance bounding box. */
+        int u_lo, u_hi, v_lo, v_hi, w_lo, w_hi;
+        axis_range(u_axis, cx, cy, cz, dist, &u_lo, &u_hi);
+        axis_range(v_axis, cx, cy, cz, dist, &v_lo, &v_hi);
+        axis_range(w_axis, cx, cy, cz, dist, &w_lo, &w_hi);
+
+        /* For each slice along the face normal direction (clamped range). */
+        for (int slice = w_lo; slice <= w_hi; slice++) {
             int min_u, min_v, max_u, max_v;
-            if (!build_slice_mask(slice, face, dim_u, dim_v, mask,
-                                  &min_u, &min_v, &max_u, &max_v)) {
+            if (!build_slice_mask(slice, face, dim_u, dim_v,
+                                  u_lo, u_hi, v_lo, v_hi,
+                                  mask, &min_u, &min_v, &max_u, &max_v)) {
                 continue;  /* No faces in this slice */
             }
 
             /* Only process the bounding box of active cells */
             if (min_u <= max_u && min_v <= max_v) {
-                greedy_mesh_slice(mesh, slice, face, dim_u, dim_v, mask);
+                greedy_mesh_slice(mesh, slice, face, dim_u, dim_v,
+                                  u_lo, u_hi, v_lo, v_hi, mask);
             }
         }
     }

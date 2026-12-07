@@ -60,8 +60,10 @@ void greedy_mesh_build(void);
 
 /* Build the greedy mesh into a specific mesh buffer (for async double-buffering).
  * Core 1 calls this to build into the back buffer while Core 0 renders from
- * the front buffer. Does not touch the global g_greedy_mesh. */
-void greedy_mesh_build_into(GreedyMesh *mesh);
+ * the front buffer. Only voxels within `dist` blocks of (cx, cy, cz) are meshed,
+ * capping the mesh to the camera's render-distance neighbourhood.
+ * Does not touch the global g_greedy_mesh. */
+void greedy_mesh_build_into(GreedyMesh *mesh, int cx, int cy, int cz, int dist);
 
 /* Recompute every quad's distance from the given camera position and sort the
  * mesh far-to-near for the painter's algorithm.

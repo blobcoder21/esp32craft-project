@@ -911,8 +911,12 @@ void renderer_mesh_build_async(void)
 
     int64_t build_start = esp_timer_get_time();
 
-    /* Build into the write buffer while Core 0 renders from the read buffer. */
-    greedy_mesh_build_into(&s_greedy_mesh_write);
+    /* Build into the write buffer while Core 0 renders from the read buffer.
+     * Cap meshing to the camera render-distance neighbourhood. */
+    int cx = (int)roundf(cam.x);
+    int cy = (int)roundf(cam.y);
+    int cz = (int)roundf(cam.z);
+    greedy_mesh_build_into(&s_greedy_mesh_write, cx, cy, cz, RENDER_DIST);
 
     s_greedy_mesh_dirty = false;
     s_mesh_dirty_count++;

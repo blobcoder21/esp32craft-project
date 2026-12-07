@@ -55,5 +55,14 @@ CONFIG_CAL_INVERT_X=n
 CONFIG_CAL_INVERT_Y=y
 CONFIG_CROSSHAIR_COLOR=65535
 
+# Compiler optimisation. The intended baseline is -O2 (per engineering brief).
+# sdkconfig.defaults sets no optimisation level, so ESP-IDF falls back to -Og.
+# Keep -O2 to match the ~23 FPS baseline the project was measured at.
+CONFIG_COMPILER_OPTIMIZATION_PERF=y
+
+# Preserve link-time optimisation (was enabled in the project's sdkconfig).
+CONFIG_COMPILER_LTO_LINKTIME=y
+CONFIG_COMPILER_LTO_COMPILETIME=y
+
 # Per-stage frame timing printed to the console every 60 frames.
 CONFIG_DEBUG_TIMING=y
