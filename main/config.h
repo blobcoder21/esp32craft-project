@@ -114,4 +114,12 @@
 #define CONFIG_CROSSHAIR_COLOR 65535  /* 0xFFFF = white */
 #endif
 
+/* ---- Rasteriser ---- */
+/* When set to 1, use the scalar floating-point reference rasteriser instead of
+ * the incremental integer edge-function rasteriser. Used to validate the
+ * optimised path; leave at 0 for production. */
+#ifndef CONFIG_RENDER_RASTER_REFERENCE
+#define CONFIG_RENDER_RASTER_REFERENCE 0
+#endif
+
 #endif /* _CONFIG_H_ */

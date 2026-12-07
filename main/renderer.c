@@ -118,6 +118,19 @@ uint16_t SWAP16(uint16_t c)
 /* Triangle rasterisation (barycentric, painter's order, no z-test)           */
 /* -------------------------------------------------------------------------- */
 
+/* -------------------------------------------------------------------------- */
+/* Triangle rasterisation                                                   */
+/*                                                                           */
+/* Two implementations share the same calling convention. By default the
+ * incremental integer edge-function rasteriser is used; set
+ * CONFIG_RENDER_RASTER_REFERENCE to 1 to fall back to the scalar
+ * floating-point reference for validation. */
+/* -------------------------------------------------------------------------- */
+
+#if CONFIG_RENDER_RASTER_REFERENCE
+/* Scalar floating-point reference rasteriser.
+ * Visits every pixel in the bounding box and evaluates three float edge
+ * functions per pixel. Same inside-test semantics as the optimised path. */
 void fill_triangle_fb_range(int x0, int y0, int x1, int y1, int x2, int y2,
                             uint16_t color, int y_min, int y_max)
 {
@@ -147,6 +160,63 @@ void fill_triangle_fb_range(int x0, int y0, int x1, int y1, int x2, int y2,
         }
     }
 }
+#else
+/* Optimised rasteriser: incremental integer edge functions.
+ *
+ * For each edge (xa,ya)->(xb,yb) the edge function is
+ *   E(x,y) = A*x + B*y + C  with  A = ya-yb, B = xb-xa, C = xa*yb-xb*ya.
+ * A pixel is inside the triangle when all three edge functions have the same
+ * sign (>=0 for CCW winding, <=0 for CW winding). The edge function is linear
+ * in x, so stepping one pixel right just adds A. Visits the same bounding-box
+ * pixels as the reference but replaces per-pixel floating-point multiply /
+ * subtract with integer addition. int64_t is used for the edge function to
+ * avoid overflow with large projected (off-screen) coordinates. */
+void fill_triangle_fb_range(int x0, int y0, int x1, int y1, int x2, int y2,
+                            uint16_t color, int y_min, int y_max)
+{
+    int minX = x0 < x1 ? (x0 < x2 ? x0 : x2) : (x1 < x2 ? x1 : x2);
+    int maxX = x0 > x1 ? (x0 > x2 ? x0 : x2) : (x1 > x2 ? x1 : x2);
+    int minY = y0 < y1 ? (y0 < y2 ? y0 : y2) : (y1 < y2 ? y1 : y2);
+    int maxY = y0 > y1 ? (y0 > y2 ? y0 : y2) : (y1 > y2 ? y1 : y2);
+
+    /* Clamp to screen and y-range */
+    if (minX < 0) minX = 0;
+    if (maxX >= SCR_W) maxX = SCR_W - 1;
+    if (minY < y_min) minY = y_min;
+    if (maxY >= y_max) maxY = y_max - 1;
+    if (minY > maxY) return;  /* Nothing to draw */
+
+    /* Edge-function coefficients for the three edges:
+     * edge 0->1, 1->2, 2->0.  E(x,y) = A*x + B*y + C. */
+    int64_t A0 = (int64_t)y0 - y1, B0 = (int64_t)x1 - x0, C0 = (int64_t)x0 * y1 - (int64_t)x1 * y0;
+    int64_t A1 = (int64_t)y1 - y2, B1 = (int64_t)x2 - x1, C1 = (int64_t)x1 * y2 - (int64_t)x2 * y1;
+    int64_t A2 = (int64_t)y2 - y0, B2 = (int64_t)x0 - x2, C2 = (int64_t)x2 * y0 - (int64_t)x0 * y2;
+
+    uint16_t swapped = SWAP16(color);
+    size_t row_stride = (size_t)SCR_W;
+    int width = maxX - minX + 1;
+
+    for (int y = minY; y <= maxY; y++) {
+        /* Edge-function values at x = minX for this row. */
+        int64_t e0 = A0 * (int64_t)minX + B0 * (int64_t)y + C0;
+        int64_t e1 = A1 * (int64_t)minX + B1 * (int64_t)y + C1;
+        int64_t e2 = A2 * (int64_t)minX + B2 * (int64_t)y + C2;
+
+        uint16_t *row = &g_fb[(size_t)y * row_stride + (size_t)minX];
+
+        for (int i = 0; i < width; i++) {
+            bool inside = (e0 >= 0 && e1 >= 0 && e2 >= 0) ||
+                          (e0 <= 0 && e1 <= 0 && e2 <= 0);
+            if (inside) {
+                row[i] = swapped;
+            }
+            e0 += A0;
+            e1 += A1;
+            e2 += A2;
+        }
+    }
+}
+#endif
 
 void fill_triangle_fb(int x0, int y0, int x1, int y1, int x2, int y2,
                       uint16_t color)
