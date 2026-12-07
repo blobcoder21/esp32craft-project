@@ -1,6 +1,5 @@
 # ESP-IDF build artefacts
 build/
-sdkconfig
 sdkconfig.old
 
 # Compiled objects / binaries
