@@ -221,11 +221,9 @@ static void greedy_mesh_slice(GreedyMesh *mesh, int slice_coord, int face,
 
             mesh->count++;
 
-            /* Zero out the mask region */
+            /* Zero out the mask region: each row is contiguous, use memset */
             for (int vv = 0; vv < h; vv++) {
-                for (int uu = 0; uu < w; uu++) {
-                    mask[(v + vv) * dim_u + u + uu] = 0;
-                }
+                memset(&mask[(v + vv) * dim_u + u], 0, w);
             }
 
             u += w;

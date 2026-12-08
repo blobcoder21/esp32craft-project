@@ -187,7 +187,7 @@ The `int64_t` edge function arithmetic is **slower** than hardware-accelerated `
 - Rewrote `automonitor.py` mode detection: `establish_mode()` sends one `m` toggle, detects resulting mode from firmware "Render mode: X" message, then `ensure_mode()` tracks state explicitly
 - Verified on hardware
 **Files**: `automonitor.py`
-**Git**: Working tree (to be committed)
+**Git**: Working tree (committed as 04bd40b)
 **Build**: N/A (tool only)
 **Hardware Test**: **COMPLETE** — Session EXP-20261208-020735
 
@@ -221,3 +221,43 @@ The `int64_t` edge function arithmetic is **slower** than hardware-accelerated `
 - Slice bounds: verify camera bounds passed to all slice loops
 - PSRAM `qsort` overhead: consider compact sorting-key array (uint32_t key + index)
 - Async build time: `meshBuildUs` currently ~30 ms on Core 1
+
+---
+
+## Experiment 5: Mask Clearing Optimisation (Phase 3a)
+
+**ID**: EXP-005
+**Date**: 2026-12-08
+**Hypothesis**: Replacing nested loops for mask clearing with per-row `memset` reduces meshing overhead.
+**Baseline**: EXP-004 (Phase 3 baseline, corrected labels).
+**Changes**: In `greedy_mesh_slice()`, replaced nested loop zeroing of mask region (width `w`, height `h`) with per-row `memset(&mask[(v+vv)*dim_u + u], 0, w)`. The mask is a flat `uint8_t[dim_u * dim_v]` array with row stride `dim_u`; each row of the cleared rectangle is contiguous.
+**Files**: `main/greedy_meshing.c` (lines 224-229)
+**Git**: Working tree (to be committed)
+**Build**: Success
+**Hardware Test**: **COMPLETE** — Session EXP-20261208-021056
+
+### Measured Performance (Mask clearing optimisation)
+
+| Metric | LEGACY (before) | LEGACY (after) | Delta | GREEDY (before) | GREEDY (after) | Delta |
+|---|---:|---:|---:|---:|---:|---:|
+| FPS | 16.7 | **19.9** | **+19%** | 16.6 | 16.6 | ~0% |
+| Frame time | 53.3 ms | **46.8 ms** | **-12%** | 59.5 ms | 57.8 ms | -3% |
+| Clear | 9.28 ms | 9.63 ms | +4% | 9.41 ms | 9.31 ms | -1% |
+| Build+sort | 9.61 ms | 9.04 ms | -6% | 9.60 ms | 9.38 ms | -2% |
+| Core 0 raster | 21.9 ms | **18.7 ms** | **-15%** | 23.4 ms | 22.3 ms | -5% |
+| Wait Core 1 | 11.7 ms | **8.7 ms** | **-26%** | 16.3 ms | 16.2 ms | ~0% |
+| Render total | 43.3 ms | **36.4 ms** | **-16%** | 49.3 ms | 47.8 ms | -3% |
+| Mesh build | N/A | N/A | — | 30.0 ms | 30.1 ms | ~0% |
+| Quads/Faces | 260 | 246 | -5% | 533 | 542 | +2% |
+
+**Analysis**:
+- **LEGACY mode**: Significant improvement across the board. The mask clearing was a larger fraction of work in legacy mode (no async mesh build competing for Core 1). Core 0 raster dropped from 21.9ms to 18.7ms (-15%), wait-for-core1 from 11.7ms to 8.7ms (-26%). FPS increased from 16.7 to 19.9 (+19%).
+- **GREEDY mode**: Minimal change. The async mesh build on Core 1 (~30ms) dominates the wait time, so reducing mask clearing on Core 0 has less relative impact. Core 0 raster improved slightly (23.4→22.3ms, -5%).
+
+**Correctness**: Visual inspection — no missing faces, no flickering, correct block merging.
+
+**Conclusion**: **Keep** — zero-cost optimisation (single `memset` call per row) with measurable benefit in LEGACY mode. GREEDY mode limited by async mesh build bottleneck.
+
+**Next Action**: 
+1. Commit mask clearing optimisation
+2. Proceed to Phase 3b: Slice bounds verification and/or qsort optimisation

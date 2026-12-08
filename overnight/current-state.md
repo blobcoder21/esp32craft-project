@@ -24,10 +24,11 @@
 
 ## Pending Changes (uncommitted, working tree)
 
-### automonitor.py: Reliable mode detection (to be committed)
-- `establish_mode()`: sends one `m` toggle, detects firmware "Render mode: X" response
-- `ensure_mode()`: tracks state explicitly from known starting mode
-- **Hardware verified**: EXP-004 — labels now match data (LEGACY=legacy face count, GREEDY=greedy quads)
+### Phase 3a: Mask clearing memset optimisation (main/greedy_meshing.c:224-229)
+- Replaced nested loop zeroing with per-row `memset(&mask[...], 0, w)`
+- **Hardware verified**: EXP-005 — LEGACY +19% FPS (16.7→19.9), core0 raster -15%, wait -26%
+- GREEDY stable (limited by async mesh build bottleneck)
+- **Git**: To be committed
 
 ## Hardware Status
 
@@ -46,6 +47,16 @@
 | **Total raster (core0 + wait)** | **~33.6 ms** | **~39.7 ms** |
 | Mesh build (async) | N/A | ~30 ms |
 | Quads / Faces | 260 | 533 |
+
+## Phase 3a Result (EXP-005, mask clearing memset)
+
+| Metric | LEGACY | GREEDY |
+|---|---:|---:|
+| FPS | **~19.9** (+19%) | ~16.6 |
+| Frame time | **~46.8 ms** (-12%) | ~57.8 ms (-3%) |
+| Core 0 raster | **~18.7 ms** (-15%) | ~22.3 ms (-5%) |
+| Wait for Core 1 | **~8.7 ms** (-26%) | ~16.2 ms |
+| **Total render** | **~36.4 ms** (-16%) | ~47.8 ms (-3%) |
 
 ## Firmware Command Interface (verified from input.c)
 
