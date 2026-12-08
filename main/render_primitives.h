@@ -46,12 +46,16 @@ bool frustum_cull(const float viewV[4][3]);
 /* Near-plane clipping */
 int clip_near(const float in[][3], int n, float out[][3]);
 
-/* Draw triangle into framebuffer (full screen) */
-void fill_triangle_fb(int x0, int y0, int x1, int y1, int x2, int y2, uint16_t color);
+/* Draw triangle into framebuffer (full screen).
+ * z0, z1, z2 are view-space Z depths of the three vertices (used for z-buffer). */
+void fill_triangle_fb(int x0, int y0, int x1, int y1, int x2, int y2, uint16_t color,
+                      float z0, float z1, float z2);
 
-/* Draw triangle into framebuffer (y-range clipped for two-core) */
+/* Draw triangle into framebuffer (y-range clipped for two-core).
+ * z0, z1, z2 are view-space Z depths of the three vertices (used for z-buffer). */
 void fill_triangle_fb_range(int x0, int y0, int x1, int y1, int x2, int y2,
-                            uint16_t color, int y_min, int y_max);
+                            uint16_t color, int y_min, int y_max,
+                            float z0, float z1, float z2);
 
 /* Draw line outline (full screen) */
 void draw_outline(int x0, int y0, int x1, int y1);

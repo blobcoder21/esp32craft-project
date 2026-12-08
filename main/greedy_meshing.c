@@ -334,15 +334,21 @@ static int greedy_quad_compare_idx(const void *a, const void *b)
     return (int)g_sort_quads[ia].face - (int)g_sort_quads[ib].face;
 }
 
-/* Recompute every quad's distance from the camera and sort the mesh
+/* Recompute every quad's minimum depth from the camera and sort the mesh
  * far-to-near for the painter's algorithm.
+ *
+ * Sort key = minimum view-space Z of the quad's 4 corners (closest point to
+ * camera). Quads whose nearest point is farther away are drawn first. This
+ * is generally more accurate than center-distance sorting for merged quads
+ * with large depth extents, though overlapping depth ranges still require
+ * a z-buffer for full correctness.
  *
  * The generated geometry (position, size, face) is independent of the camera;
  * only the painter order depends on it. This is called by Core 0 once per
  * frame, before either core reads the mesh, so the read buffer is never
  * modified by Core 1 and the sort is never stale as the camera moves.
  *
- * Optimisation: compute dist_sq once, sort indices in internal SRAM using
+ * Optimisation: compute min_z once, sort indices in internal SRAM using
  * standard qsort (avoids moving 24-byte structs in PSRAM), then apply
  * permutation in a single pass. */
 void greedy_mesh_resort_for_camera(GreedyMesh *mesh, float cx, float cy, float cz)
@@ -364,7 +370,16 @@ void greedy_mesh_resort_for_camera(GreedyMesh *mesh, float cx, float cy, float c
     static float keys[MAX_GREEDY_QUADS];
     static uint16_t inv_indices[MAX_GREEDY_QUADS];
 
-    /* 1. Compute dist_sq for each quad and store in internal SRAM keys.
+    /* Precompute camera basis for view transform (avoids recomputing sin/cos
+     * for every quad corner — camera_view_transform() does this per call). */
+    float yawRad = cam.yaw * M_PI / 180.0f;
+    float cosYaw = cosf(yawRad);
+    float sinYaw = sinf(yawRad);
+    float pitchRad = cam.pitch * M_PI / 180.0f;
+    float cosPitch = cosf(pitchRad);
+    float sinPitch = sinf(pitchRad);
+
+    /* 1. Compute min view-space Z of each quad's 4 corners and store in keys.
      * Also fill indices array with 0..count-1. */
     for (int i = 0; i < count; i++) {
         GreedyQuad *q = &quads[i];
@@ -372,25 +387,55 @@ void greedy_mesh_resort_for_camera(GreedyMesh *mesh, float cx, float cy, float c
         const int u_axis = FACE_U_AXIS[q->face];
         const int v_axis = FACE_V_AXIS[q->face];
 
-        /* Extent vectors: w along u, h along v (voxels). */
-        int qu[3] = { 0, 0, 0 };
-        int qv[3] = { 0, 0, 0 };
-        qu[u_axis] = q->w;
-        qv[v_axis] = q->h;
+        /* Unit vectors for u and v axes in world space. */
+        float ux = (u_axis == 0) ? 1.0f : 0.0f;
+        float uy = (u_axis == 1) ? 1.0f : 0.0f;
+        float uz = (u_axis == 2) ? 1.0f : 0.0f;
+        float vx = (v_axis == 0) ? 1.0f : 0.0f;
+        float vy = (v_axis == 1) ? 1.0f : 0.0f;
+        float vz = (v_axis == 2) ? 1.0f : 0.0f;
 
-        /* Actual geometric centre of the quad:
-         * centre = base_position + normal*0.5 + u*(w*0.5) + v*(h*0.5) */
-        float fx = (float)q->x + 0.5f * normal[0]
-                 + 0.5f * (float)qu[0] + 0.5f * (float)qv[0];
-        float fy = (float)q->y + 0.5f * normal[1]
-                 + 0.5f * (float)qu[1] + 0.5f * (float)qv[1];
-        float fz = (float)q->z + 0.5f * normal[2]
-                 + 0.5f * (float)qu[2] + 0.5f * (float)qv[2];
+        /* Base position (minimum corner of quad in world space).
+         * Matches draw_greedy_quad() exactly. */
+        float bx = (float)q->x + 0.5f * normal[0] - 0.5f * ux - 0.5f * vx;
+        float by = (float)q->y + 0.5f * normal[1] - 0.5f * uy - 0.5f * vy;
+        float bz = (float)q->z + 0.5f * normal[2] - 0.5f * uz - 0.5f * vz;
 
-        float dx = fx - cx;
-        float dy = fy - cy;
-        float dz = fz - cz;
-        keys[i] = dx * dx + dy * dy + dz * dz;
+        /* Compute view-space Z of all 4 corners, take minimum (closest point). */
+        float min_z = 1e9f;
+        for (int ci = 0; ci < 4; ci++) {
+            float lx = FACE_QUAD_VERTS[q->face][ci][0];
+            float ly = FACE_QUAD_VERTS[q->face][ci][1];
+            float lz = FACE_QUAD_VERTS[q->face][ci][2];
+
+            /* Map local [-0.5, 0.5] to [0, w] or [0, h] */
+            float u_coord, v_coord;
+            if (q->face == FACE_RIGHT || q->face == FACE_LEFT) {
+                u_coord = (lz + 0.5f) * q->w;
+                v_coord = (ly + 0.5f) * q->h;
+            } else if (q->face == FACE_TOP || q->face == FACE_BOTTOM) {
+                u_coord = (lx + 0.5f) * q->w;
+                v_coord = (lz + 0.5f) * q->h;
+            } else {  /* FRONT, BACK */
+                u_coord = (lx + 0.5f) * q->w;
+                v_coord = (ly + 0.5f) * q->h;
+            }
+
+            float wx = bx + ux * u_coord + vx * v_coord;
+            float wy = by + uy * u_coord + vy * v_coord;
+            float wz = bz + uz * u_coord + vz * v_coord;
+
+            /* View-space transform: translate then rotate (yaw then pitch). */
+            float dx = wx - cx;
+            float dy = wy - cy;
+            float dz = wz - cz;
+            float xRot = -dx * sinYaw + dz * cosYaw;
+            float zRot = dx * cosYaw + dz * sinYaw;
+            float zFinal = dy * sinPitch + zRot * cosPitch;
+
+            if (zFinal < min_z) min_z = zFinal;
+        }
+        keys[i] = min_z;
         indices[i] = (uint16_t)i;
     }
 
@@ -550,7 +595,8 @@ static void draw_greedy_quad(const GreedyQuad *quad)
 
     /* Fan triangulate and outline */
     for (int i = 1; i < n - 1; i++) {
-        fill_triangle_fb(px[0], py[0], px[i], py[i], px[i+1], py[i+1], shadedColor);
+        fill_triangle_fb(px[0], py[0], px[i], py[i], px[i+1], py[i+1],
+                         shadedColor, clipped[0][2], clipped[i][2], clipped[i+1][2]);
     }
     for (int i = 0; i < n; i++) {
         int j = (i + 1) % n;

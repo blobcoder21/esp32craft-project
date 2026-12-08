@@ -22,6 +22,7 @@ static bool s_place_triggered = false;
 static bool s_jump_triggered = false;
 static bool s_fly_toggled = false;
 static bool s_mode_toggled = false;
+static bool s_zbuffer_toggled = false;
 static float s_yaw_delta = 0.0f;
 static float s_pitch_delta = 0.0f;
 static float s_vel_x = 0.0f;
@@ -73,6 +74,7 @@ static void process_key(char c)
         case ' ':           s_jump_triggered = true; break;
         case 'f': case 'F': s_fly_toggled = true; break;
         case 'm': case 'M': s_mode_toggled = true; break;
+        case 'z': case 'Z': s_zbuffer_toggled = true; break;
         default:
             ESP_LOGD(TAG, "Unknown command: %c", c);
             break;
@@ -147,6 +149,7 @@ void input_poll(void)
     s_jump_triggered = false;
     s_fly_toggled = false;
     s_mode_toggled = false;
+    s_zbuffer_toggled = false;
     s_vel_x = 0.0f;
     s_vel_y = 0.0f;
     s_vel_z = 0.0f;
@@ -205,4 +208,10 @@ void input_look(float *yaw, float *pitch)
 bool input_mode_toggled(void)
 {
     return s_mode_toggled;
+}
+
+/* z pressed this frame (toggle z-buffer depth testing). */
+bool input_zbuffer_toggled(void)
+{
+    return s_zbuffer_toggled;
 }

@@ -51,6 +51,11 @@ static int s_mesh_dirty_count = 0;
 uint16_t *g_fb = NULL;
 static uint16_t *s_zbuf = NULL;   /* kept for display driver; unused: painter's algorithm */
 
+/* Z-buffer depth testing enabled flag (toggled via 'z' keybind).
+ * When enabled, fill_triangle_fb_range() performs per-pixel z-test
+ * against the PSRAM z-buffer instead of relying solely on painter's order. */
+static bool s_zbuffer_enabled = false;
+
 /* Thread-local y-range for clipping (Step 2: two-core) */
 __thread int g_y_min;
 __thread int g_y_max;
@@ -140,11 +145,15 @@ uint16_t SWAP16(uint16_t c)
  * Visits every pixel in the bounding box and evaluates three float edge
  * functions per pixel. ESP32-S3 hardware FPU makes this faster than
  * int64_t incremental edge functions (tested in EXP-002).
- * CONFIG_RENDER_RASTER_REFERENCE preserved for future 32-bit fixed-point. */
-/* -------------------------------------------------------------------------- */
-
+ * CONFIG_RENDER_RASTER_REFERENCE preserved for future 32-bit fixed-point.
+ *
+ * When z-buffer is enabled (s_zbuffer_enabled), per-pixel depth is
+ * interpolated using perspective-correct 1/z and compared against the
+ * PSRAM z-buffer. Pixels farther than the stored depth are discarded.
+ * z0, z1, z2 are the view-space Z depths of the three vertices. */
 void fill_triangle_fb_range(int x0, int y0, int x1, int y1, int x2, int y2,
-                            uint16_t color, int y_min, int y_max)
+                            uint16_t color, int y_min, int y_max,
+                            float z0, float z1, float z2)
 {
     int minX = x0 < x1 ? (x0 < x2 ? x0 : x2) : (x1 < x2 ? x1 : x2);
     int maxX = x0 > x1 ? (x0 > x2 ? x0 : x2) : (x1 > x2 ? x1 : x2);
@@ -161,6 +170,15 @@ void fill_triangle_fb_range(int x0, int y0, int x1, int y1, int x2, int y2,
     uint16_t swapped = SWAP16(color);
     size_t row_stride = (size_t)SCR_W;
 
+    /* Precompute inverse depths for perspective-correct interpolation.
+     * 1/z is linear in screen space; z is not. When z-buffer is enabled,
+     * store (0xFFFF - inv_z * SCALE) so clear value 0xFFFF = farthest. */
+    bool use_zbuf = s_zbuffer_enabled && s_zbuf != NULL;
+    float inv_z0 = use_zbuf ? 1.0f / z0 : 0.0f;
+    float inv_z1 = use_zbuf ? 1.0f / z1 : 0.0f;
+    float inv_z2 = use_zbuf ? 1.0f / z2 : 0.0f;
+    const float ZBUF_SCALE = 3276.0f;  /* inv_z ~0.01..20.0 -> 32..65520 */
+
     for (int y = minY; y <= maxY; y++) {
         for (int x = minX; x <= maxX; x++) {
             float w0 = (float)(x1 - x0) * (float)(y - y0) - (float)(y1 - y0) * (float)(x - x0);
@@ -169,16 +187,28 @@ void fill_triangle_fb_range(int x0, int y0, int x1, int y1, int x2, int y2,
             bool inside = (w0 >= 0 && w1 >= 0 && w2 >= 0) ||
                           (w0 <= 0 && w1 <= 0 && w2 <= 0);
             if (inside) {
-                g_fb[(size_t)y * row_stride + (size_t)x] = swapped;
+                size_t idx = (size_t)y * row_stride + (size_t)x;
+                if (use_zbuf) {
+                    /* Perspective-correct depth interpolation and z-test */
+                    float inv_z = w0 * inv_z0 + w1 * inv_z1 + w2 * inv_z2;
+                    uint16_t zbuf_val = (uint16_t)(0xFFFF - inv_z * ZBUF_SCALE);
+                    if (zbuf_val < s_zbuf[idx]) {
+                        s_zbuf[idx] = zbuf_val;
+                        g_fb[idx] = swapped;
+                    }
+                } else {
+                    g_fb[idx] = swapped;
+                }
             }
         }
     }
 }
 
 void fill_triangle_fb(int x0, int y0, int x1, int y1, int x2, int y2,
-                      uint16_t color)
+                      uint16_t color, float z0, float z1, float z2)
 {
-    fill_triangle_fb_range(x0, y0, x1, y1, x2, y2, color, g_y_min, g_y_max);
+    fill_triangle_fb_range(x0, y0, x1, y1, x2, y2, color, g_y_min, g_y_max,
+                           z0, z1, z2);
 }
 
 /* -------------------------------------------------------------------------- */
@@ -325,7 +355,7 @@ static void draw_voxel_face(int cx, int cy, int cz, int faceIdx)
     /* Fan-triangulate and outline */
     for (int i = 1; i < n - 1; i++) {
         fill_triangle_fb(px[0], py[0], px[i], py[i], px[i + 1], py[i + 1],
-                         shadedColor);
+                         shadedColor, clipped[0][2], clipped[i][2], clipped[i + 1][2]);
     }
     for (int i = 0; i < n; i++) {
         draw_outline(px[i], py[i], px[(i + 1) % n], py[(i + 1) % n]);
@@ -384,7 +414,8 @@ static void draw_voxel_face_range(int cx, int cy, int cz, int faceIdx,
     /* Fan-triangulate and outline with y-range clipping */
     for (int i = 1; i < n - 1; i++) {
         fill_triangle_fb_range(px[0], py[0], px[i], py[i], px[i + 1], py[i + 1],
-                               shadedColor, y_min, y_max);
+                               shadedColor, y_min, y_max,
+                               clipped[0][2], clipped[i][2], clipped[i + 1][2]);
     }
     for (int i = 0; i < n; i++) {
         draw_outline_range(px[i], py[i], px[(i + 1) % n], py[(i + 1) % n],
@@ -913,6 +944,19 @@ void renderer_set_mode(RenderMode mode)
         s_greedy_mesh_dirty = true;
         ESP_LOGI(TAG, "Render mode changed to %s", mode == RENDER_MODE_GREEDY ? "GREEDY" : "LEGACY");
     }
+}
+
+/* Toggle z-buffer depth testing on/off. */
+void renderer_zbuffer_toggle(void)
+{
+    s_zbuffer_enabled = !s_zbuffer_enabled;
+    ESP_LOGI(TAG, "Z-buffer depth testing %s", s_zbuffer_enabled ? "enabled" : "disabled");
+}
+
+/* Return true if z-buffer depth testing is currently enabled. */
+bool renderer_zbuffer_enabled(void)
+{
+    return s_zbuffer_enabled;
 }
 
 void renderer_invalidate_greedy_mesh(void)

@@ -109,6 +109,14 @@ void app_main(void)
             input_println(msg);
         }
 
+        /* Toggle z-buffer depth testing */
+        if (input_zbuffer_toggled()) {
+            renderer_zbuffer_toggle();
+            char msg[64];
+            snprintf(msg, sizeof(msg), "Z-buffer: %s", renderer_zbuffer_enabled() ? "ON" : "OFF");
+            input_println(msg);
+        }
+
         TIMING_MARK(T_INPUT);
 
         /* Apply velocity-based movement (X/Y/Z) with collision. */

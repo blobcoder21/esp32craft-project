@@ -35,6 +35,10 @@ typedef enum {
 RenderMode renderer_get_mode(void);
 void renderer_set_mode(RenderMode mode);
 
+/* Z-buffer depth testing control (toggled via 'z' keybind). */
+void renderer_zbuffer_toggle(void);
+bool renderer_zbuffer_enabled(void);
+
 /* Initialize the renderer (clear framebuffer, etc.). */
 void renderer_init(void);
 
