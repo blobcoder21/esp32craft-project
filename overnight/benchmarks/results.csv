@@ -1,0 +1,7 @@
+experiment_id,date,git_commit,config,mode,fps,frame_ms,clear_us,build_sort_us,core0_raster_us,wait_core1_us,render_total_us,flush_us,mesh_build_us,quads,notes
+EXP-000,pre-session,HEAD~1,-Og,LEGACY,11,90000,,,,,,,,,,
+EXP-000,pre-session,HEAD~1,-O2+LTO,LEGACY,23,43000,,,,,,,,,Compiler baseline
+EXP-001,2026-12-08,6eb7ce2,-O2+LTO,LEGACY,16.7,60000,,,,32000,,,,,Step 1 capped baseline
+EXP-001,2026-12-08,6eb7ce2,-O2+LTO,GREEDY,16.5,60000,,,,22000,,,36000,377,Step 1 capped baseline
+EXP-002,2026-12-08,WORKING,-O2+LTO,LEGACY,,,,,,,,,,,Step 2 integer edge fn - PENDING
+EXP-002,2026-12-08,WORKING,-O2+LTO,GREEDY,,,,,,,,,,,Step 2 integer edge fn - PENDING

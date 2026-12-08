@@ -1,0 +1,81 @@
+# Current State
+
+## Git State
+
+- **Repository**: `/home/superuser/esp32craft-project`
+- **HEAD commit**: `6eb7ce217908a2a367c85c090e8fbe6f5132f66c` (Step 1: greedy render-distance cap)
+- **Working tree**: Uncommitted changes to `main/config.h` and `main/renderer.c` (Step 2: incremental integer edge-function rasteriser)
+- **Staged**: `automonitor.py` (pre-existing, not yet adapted)
+
+## Build Configuration (verified)
+
+- **ESP-IDF**: v6.3-dev (from build output)
+- **Compiler optimisation**: `-O2` with LTO (CONFIG_COMPILER_OPTIMIZATION_PERF=y + LTO in sdkconfig.defaults)
+- **Debug timing**: Enabled (CONFIG_DEBUG_TIMING=1 in app_main.c and renderer.c)
+- **Frame delay**: FRAME_DELAY_MS=16 (artificial delay, excluded from reported FPS)
+- **SPI clock**: 40 MHz (configured in display.c / sdkconfig)
+
+## Implemented Changes (committed)
+
+### Step 1: Greedy Mesh Render-Distance Cap (HEAD: 6eb7ce2)
+- Added `axis_range` parameter to `greedy_mesh_build_into()`
+- Capped meshing to RENDER_DIST=10 blocks around camera
+- Result: 4116→377 quads, 313→36 ms build time
+
+## Pending Changes (uncommitted, working tree)
+
+### Step 2: Incremental Integer Edge-Function Rasteriser (main/renderer.c, main/config.h)
+- Added `CONFIG_RENDER_RASTER_REFERENCE` config option (default 0)
+- When disabled (default): incremental integer edge functions using `int64_t` to avoid overflow
+- When enabled: scalar float barycentric reference implementation
+- Both implementations share identical bounding-box visit semantics
+- Replaces per-pixel float multiply/subtract with integer addition
+- Build verified at `-O2` + LTO
+
+## Hardware Status
+
+- ESP32-S3 N16R8 connected at `/dev/ttyACM0`
+- USB-CDC (Serial/JTAG) for command/console
+- Build ready to flash
+
+## Firmware Command Interface (verified from input.c)
+
+| Key | Action |
+|---|---|
+| `w`/`a`/`s`/`d` | Move forward/left/back/right |
+| `q`/`e` | Up/down |
+| `b` | Break block |
+| `p` | Place block |
+| ` ` (space) | Jump |
+| `f` | Toggle fly mode |
+| `m` | **Toggle render mode** (LEGACY ↔ GREEDY) |
+| Arrow keys | Camera yaw/pitch |
+
+**Critical**: `m` is a **toggle**. Never assume current state. Must establish state from firmware output before sending commands.
+
+## Timing Output Format (from app_main.c, printed every 60 frames)
+
+```
+I (timestamp) timing: [frame] clear Xus, build+sort Yus, core0 raster Zus, wait-for-core1 Wus, render total Rus, flush call Fus, frame Tus (~FPS FPS)
+I (timestamp) greedy_mesh: quads=Q, build_time=Bus
+```
+
+Metrics available:
+- `clear_us` - Framebuffer clear time
+- `build+sort_us` - Mesh build + sort time
+- `core0_raster_us` - Core 0 rasterisation time
+- `wait_core1_us` - Core 0 wait for Core 1 (load imbalance)
+- `render_total_us` - Total render time (build+sort+raster+wait)
+- `flush_us` - SPI flush call time
+- `frame_us` - Total frame time
+- `fps` - Approximate FPS (1,000,000 / frame_us)
+- `quads` - Greedy mesh quad count
+- `mesh_build_us` - Greedy mesh build time (async, Core 1)
+
+## Next Immediate Action
+
+1. Adapt `automonitor.py` to meet overnight goal requirements
+2. Flash Step 2 build to hardware
+3. Run baseline measurements for LEGACY and GREEDY modes
+4. Compare Step 2 vs Step 1 raster times
+5. Commit Step 2 if improved, otherwise revert and investigate
