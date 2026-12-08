@@ -1,0 +1,31 @@
+{
+  "session_id": "EXP-20261208-014723",
+  "captures": [
+    {
+      "mode": "LEGACY",
+      "label": "LEGACY",
+      "duration_seconds": 60.00000214576721,
+      "frames_estimated": 660,
+      "timing_samples": [
+        "I (11435) greedy_mesh: quads=509, build_time=28434us",
+        "I (16855) greedy_mesh: quads=509, build_time=28434us",
+        "I (22275) greedy_mesh: quads=509, build_time=28434us",
+        "I (27695) greedy_mesh: quads=509, build_time=28434us",
+        "I (33115) greedy_mesh: quads=509, build_time=28434us",
+        "I (38535) greedy_mesh: quads=509, build_time=28434us",
+        "I (43955) greedy_mesh: quads=509, build_time=28434us",
+        "I (49375) greedy_mesh: quads=509, build_time=28434us",
+        "I (54795) greedy_mesh: quads=509, build_time=28434us",
+        "I (60215) greedy_mesh: quads=509, build_time=28434us",
+        "I (65635) greedy_mesh: quads=509, build_time=28434us"
+      ]
+    },
+    {
+      "mode": "GREEDY",
+      "label": "GREEDY",
+      "duration_seconds": 60.00000333786011,
+      "frames_estimated": 840,
+      "timing_samples": []
+    }
+  ]
+}

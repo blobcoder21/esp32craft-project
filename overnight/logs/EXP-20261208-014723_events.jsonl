@@ -1,0 +1,12 @@
+{"session_id": "EXP-20261208-014723", "timestamp": "2026-12-08T01:47:23.920939", "event_type": "session_start", "data": {"session_id": "EXP-20261208-014723", "timestamp": "2026-12-08T01:47:23.920933", "port": "/dev/ttyACM0", "baud": 115200}}
+{"session_id": "EXP-20261208-014723", "timestamp": "2026-12-08T01:47:23.921605", "event_type": "connection", "data": {"status": "connected", "details": "attempt=1"}}
+{"session_id": "EXP-20261208-014723", "timestamp": "2026-12-08T01:47:27.961674", "event_type": "command_sent", "data": {"command": "m", "description": "Toggle to LEGACY"}}
+{"session_id": "EXP-20261208-014723", "timestamp": "2026-12-08T01:47:33.079483", "event_type": "mode_change", "data": {"mode": "LEGACY", "verified": false}}
+{"session_id": "EXP-20261208-014723", "timestamp": "2026-12-08T01:47:33.079569", "event_type": "capture_start", "data": {"label": "LEGACY", "duration": 60}}
+{"session_id": "EXP-20261208-014723", "timestamp": "2026-12-08T01:48:33.079580", "event_type": "capture_complete", "data": {"duration_seconds": 60.00000214576721, "frames_estimated": 660}}
+{"session_id": "EXP-20261208-014723", "timestamp": "2026-12-08T01:48:36.089026", "event_type": "command_sent", "data": {"command": "m", "description": "Toggle to GREEDY"}}
+{"session_id": "EXP-20261208-014723", "timestamp": "2026-12-08T01:48:41.208090", "event_type": "mode_change", "data": {"mode": "GREEDY", "verified": false}}
+{"session_id": "EXP-20261208-014723", "timestamp": "2026-12-08T01:48:41.208164", "event_type": "capture_start", "data": {"label": "GREEDY", "duration": 60}}
+{"session_id": "EXP-20261208-014723", "timestamp": "2026-12-08T01:49:41.208174", "event_type": "capture_complete", "data": {"duration_seconds": 60.00000333786011, "frames_estimated": 840}}
+{"session_id": "EXP-20261208-014723", "timestamp": "2026-12-08T01:49:41.209985", "event_type": "connection", "data": {"status": "disconnected", "details": ""}}
+{"session_id": "EXP-20261208-014723", "timestamp": "2026-12-08T01:49:41.210019", "event_type": "session_end", "data": {"timestamp": "2026-12-08T01:49:41.210016"}}

@@ -22,15 +22,13 @@
 - Capped meshing to RENDER_DIST=10 blocks around camera
 - Result: 4116→377 quads, 313→36 ms build time
 
-## Pending Changes (uncommitted, working tree)
+## Pending Changes (uncommitted, working tree) — **REVERTED & COMMITTED**
 
-### Step 2: Incremental Integer Edge-Function Rasteriser (main/renderer.c, main/config.h)
-- Added `CONFIG_RENDER_RASTER_REFERENCE` config option (default 0)
-- When disabled (default): incremental integer edge functions using `int64_t` to avoid overflow
-- When enabled: scalar float barycentric reference implementation
-- Both implementations share identical bounding-box visit semantics
-- Replaces per-pixel float multiply/subtract with integer addition
-- Build verified at `-O2` + LTO
+### Step 2: Incremental Integer Edge-Function Rasteriser — **REVERTED**
+- `CONFIG_RENDER_RASTER_REFERENCE` retained in `main/config.h` for future 32-bit fixed-point
+- `main/renderer.c`: reverted to float barycentric (single implementation, no #if guards)
+- **Hardware verified**: EXP-003 confirms baseline restored (LEGACY ~32ms, GREEDY ~31ms core0 raster)
+- **Git**: Revert committed at `HEAD~0` (this session)
 
 ## Hardware Status
 

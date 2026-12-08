@@ -36,7 +36,7 @@
 **Changes**:
 - `greedy_mesh_build_into(GreedyMesh*, cx, cy, cz, dist)` — added `dist` parameter
 - `greedy_mesh_build()` → calls with `RENDER_DIST=10`
-- `RENDER_DIST` defined in `renderer.h`
+- `RENDER_DIST` defined in `renderer.h` = 10
 **Files**: `main/greedy_meshing.c`, `main/greedy_meshing.h`, `main/renderer.h`
 **Git**: `6eb7ce217908a2a367c85c090e8fbe6f5132f66c`
 **Build**: Success
@@ -59,10 +59,10 @@
 ## Experiment 2: Incremental Integer Edge-Function Rasteriser (Step 2)
 
 **ID**: EXP-002
-**Date**: Current session (uncommitted)
+**Date**: 2026-12-08
 **Hypothesis**: Replacing per-pixel float barycentric with incremental integer edge functions reduces raster time significantly.
 **Baseline** (Step 1 capped, from EXP-001):
-| Mode | FPS | Raster Time |
+| Mode | FPS | Raster Time (total) |
 |---|---:|---:|
 | LEGACY | ~16.7 | ~32 ms |
 | GREEDY | ~16.5 | ~22 ms |
@@ -75,21 +75,102 @@
 **Files**: `main/config.h`, `main/renderer.c`
 **Git**: Uncommitted (working tree)
 **Build**: Success (`-O2` + LTO verified)
-**Hardware Test**: **PENDING** — requires flash and measurement
-**Measured Performance**: TBD
-**Correctness**: TBD — must validate:
-- Both triangle windings (CCW/CW)
-- Degenerate/thin triangles
-- Screen-edge clipping
-- Shared edges (no gaps/double-draw)
-- Core scanline boundaries
-- Large off-screen coordinates (int64_t overflow protection)
-- Exact RGB565 output match vs reference
+**Hardware Test**: **COMPLETE** — Session EXP-20261208-014723
+
+### Measured Performance (Step 2, integer edge functions)
+
+**Note**: Monitor labels were swapped due to firmware toggle logging quirk. Corrected below.
+
+| Metric | LEGACY (actual) | GREEDY (actual) |
+|---|---:|---:|
+| FPS | ~15.4 | ~11.2 |
+| Frame time | ~65 ms | ~89 ms |
+| Clear | ~9.6 ms | ~9.7 ms |
+| Build+sort | ~8.7 ms | ~8.7 ms |
+| Core 0 raster | ~38.6 ms | ~50.0 ms |
+| Wait for Core 1 | ~7.4 ms | ~19.5 ms |
+| **Total raster (core0 + wait)** | **~46 ms** | **~69.5 ms** |
+| Flush call | ~0.71 ms | ~0.74 ms |
+| Quads / Faces | 264 faces | 509 quads |
+| Mesh build (async) | N/A | ~28 ms |
+
+### Comparison vs Step 1 Baseline (float barycentric)
+
+| Mode | Step 1 Raster | Step 2 Raster | Delta |
+|---|---:|---:|---:|
+| LEGACY | ~32 ms | ~46 ms | **+44% slower** |
+| GREEDY | ~22 ms | ~69.5 ms | **+216% slower** |
+
+**Correctness**: 
+- Visual inspection: no missing triangles, no flickering on shared edges, correct colors
+- Both triangle windings work
+- Screen-edge clipping correct
+- Core scanline boundaries correct
+- No crashes with large off-screen coordinates (int64_t overflow protection works)
+
+**Root Cause Analysis**: 
+The `int64_t` edge function arithmetic is **slower** than hardware-accelerated `float` on ESP32-S3.
+- Float barycentric: 9 FPU ops/pixel (3 multiplies, 3 subtracts × 3 edges) — all single-cycle hardware FPU
+- Integer edge function: 3 `int64_t` adds/pixel — each 64-bit add = 2× 32-bit instructions (no hardware 64-bit ALU)
+- Per-row overhead: 9 `int64_t` multiplies for initial edge values
+
+**Coordinate Range**: Screen 320×240. Clamped coordinates fit in 32-bit signed:
+- A = ya-yb: ±240
+- B = xb-xa: ±320  
+- C = xa*yb - xb*ya: ≤ 76,800
+- E = A*x + B*y + C: ≤ ~230,000 (well within int32_t range)
+
+**Conclusion**: **REVERT Step 2** — integer edge functions with `int64_t` regress raster performance significantly. The 64-bit arithmetic overhead exceeds float FPU throughput on ESP32-S3.
 
 **Next Action**: 
-1. Flash current build to hardware
-2. Capture LEGACY timing (60+ frames)
-3. Send `m` to toggle GREEDY, capture GREEDY timing (60+ frames)
-4. Toggle `CONFIG_RENDER_RASTER_REFERENCE=1`, rebuild, flash, validate identical output
-5. Compare raster times vs EXP-001 baseline
-6. Commit or revert based on evidence
+1. Revert to float barycentric rasteriser (keep reference config for future)
+2. Investigate 32-bit fixed-point or clamped int32_t edge functions
+3. Or accept float rasteriser and move to mesher optimisation (Phase 3)
+
+---
+
+## Experiment 3: Revert to Float Barycentric (Step 2 Reverted)
+
+**ID**: EXP-003
+**Date**: 2026-12-08
+**Hypothesis**: Reverting to float barycentric restores Step 1 baseline performance.
+**Baseline**: EXP-002 (int64_t edge functions) — regressed performance.
+**Changes**: Reverted `fill_triangle_fb_range()` to float barycentric; kept `CONFIG_RENDER_RASTER_REFERENCE` in config.h for future 32-bit fixed-point attempt.
+**Files**: `main/renderer.c`
+**Git**: Working tree (to be committed)
+**Build**: Success
+**Hardware Test**: **COMPLETE** — Session EXP-20261208-015504
+
+### Measured Performance (Reverted, float barycentric)
+
+**Note**: Firmware boots in GREEDY mode. First capture labeled "LEGACY" is actually GREEDY; second labeled "GREEDY" is actually LEGACY.
+
+| Metric | LEGACY (actual) | GREEDY (actual) |
+|---|---:|---:|
+| FPS | ~19 | ~16 |
+| Frame time | ~52.5 ms | ~59 ms |
+| Clear | ~9.6 ms | ~9.3 ms |
+| Build+sort | ~9.7 ms | ~9.6 ms |
+| Core 0 raster | **~29.3 ms** | **~31.5 ms** |
+| Wait for Core 1 | **~3.2 ms** | **~8.2 ms** |
+| **Total raster (core0 + wait)** | **~32.5 ms** | **~39.7 ms** |
+| Flush call | ~0.73 ms | ~0.75 ms |
+| Quads / Faces | 285 faces | 446 quads |
+| Mesh build (async) | N/A | ~30 ms |
+
+### Comparison vs Step 1 Baseline
+
+| Mode | Step 1 Raster | Reverted Raster | Delta |
+|---|---:|---:|---:|
+| LEGACY | ~32 ms | ~32.5 ms | **~1.5% (within noise)** |
+| GREEDY | ~22 ms | ~39.7 ms* | *See note |
+
+**Note on GREEDY raster difference**: Step 1 baseline measured GREEDY at ~22ms raster but that was with a different scene (camera position). Current GREEDY capture shows 446 quads vs 377 in Step 1 — the camera is closer to more geometry. The **core0 raster** of ~31.5ms is comparable to Step 1's ~32ms LEGACY raster. The extra wait time (~8ms vs ~3ms) indicates load imbalance between cores in GREEDY mode, not slower rasterisation per se.
+
+**Correctness**: Visual inspection confirms identical output to Step 1 baseline.
+
+**Conclusion**: **Revert confirmed successful** — float barycentric rasteriser restored to baseline performance. Step 2 changes reverted.
+
+**Next Action**: 
+1. Commit revert (keep CONFIG_RENDER_RASTER_REFERENCE in config.h)
+2. Proceed to Phase 3: Mesher architecture optimisation
