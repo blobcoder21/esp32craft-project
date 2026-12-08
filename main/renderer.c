@@ -198,68 +198,23 @@ void fill_triangle_fb_range(int x0, int y0, int x1, int y1, int x2, int y2,
     float w1_row = w1_tl;
     float w2_row = w2_tl;
 
-    /* Pre-build a 32-bit color word (2 x uint16_t RGB565) for 2-pixel
-     * stores. The compiler emits a single 32-bit store for this. */
-    const uint32_t color32 = ((uint32_t)swapped << 16) | (uint32_t)swapped;
-
     for (int y = minY; y <= maxY; y++) {
         float w0 = w0_row;
         float w1 = w1_row;
         float w2 = w2_row;
 
-        int x = minX;
-
-        /* ---- Scalar preamble: advance to even x for 4-byte alignment ----
-         * 32-bit stores require 4-byte alignment: &g_fb[y*row_stride+x] is
-         * 2 * (y*row_stride + x) bytes from base, so we need x even. */
-        while (x <= maxX && (x & 1) != 0) {
-            bool inside = (w0 >= 0.0f && w1 >= 0.0f && w2 >= 0.0f) ||
-                          (w0 <= 0.0f && w1 <= 0.0f && w2 <= 0.0f);
-            if (inside) {
-                g_fb[(size_t)y * row_stride + (size_t)x] = swapped;
-            }
-            w0 -= dy0;
-            w1 -= dy1;
-            w2 -= dy2;
-            x++;
-        }
-
-        /* ---- SIMD path: 2 pixels at a time via 32-bit store ----
-         * Writes 2 uint16_t pixels with one 32-bit store. Only safe when
-         * both pixels are inside the triangle and x is even (4-byte aligned).
-         * z-buffer mode uses scalar path (per-pixel depth test). */
-        if (!use_zbuf) {
-            while (x + 1 <= maxX) {
-                float tw0 = w0, tw1 = w1, tw2 = w2;
-                bool both_inside = true;
-                for (int k = 0; k < 2; k++) {
-                    bool in = (tw0 >= 0.0f && tw1 >= 0.0f && tw2 >= 0.0f) ||
-                              (tw0 <= 0.0f && tw1 <= 0.0f && tw2 <= 0.0f);
-                    if (!in) { both_inside = false; break; }
-                    tw0 -= dy0;
-                    tw1 -= dy1;
-                    tw2 -= dy2;
-                }
-
-                if (both_inside) {
-                    *(uint32_t *)&g_fb[(size_t)y * row_stride + (size_t)x] = color32;
-                    w0 = tw0;
-                    w1 = tw1;
-                    w2 = tw2;
-                    x += 2;
-                    continue;
-                }
-            }
-        }
-
-        /* ---- Scalar path (also handles partial spans and z-buffer) ----
-         * Processes remaining pixels one at a time. */
-        while (x <= maxX) {
+        for (int x = minX; x <= maxX; x++) {
             bool inside = (w0 >= 0.0f && w1 >= 0.0f && w2 >= 0.0f) ||
                           (w0 <= 0.0f && w1 <= 0.0f && w2 <= 0.0f);
             if (inside) {
                 size_t idx = (size_t)y * row_stride + (size_t)x;
                 if (use_zbuf) {
+                    /* Perspective-correct depth interpolation: divide by the
+                     * barycentric weight sum (2x triangle area, constant per
+                     * triangle). Without this, large merged quads get
+                     * systematically smaller inv_z than small faces, making
+                     * them appear artificially nearer and causing depth
+                     * artifacts exactly like a race condition. */
                     float w_sum = w0 + w1 + w2;
                     float inv_z = (w0 * inv_z0 + w1 * inv_z1 + w2 * inv_z2) / w_sum;
                     uint16_t zbuf_val = (uint16_t)(0xFFFF - inv_z * ZBUF_SCALE);
@@ -271,12 +226,11 @@ void fill_triangle_fb_range(int x0, int y0, int x1, int y1, int x2, int y2,
                     g_fb[idx] = swapped;
                 }
             }
+            /* Incremental edge update: moving right by 1 pixel subtracts dy. */
             w0 -= dy0;
             w1 -= dy1;
             w2 -= dy2;
-            x++;
         }
-
         /* Moving down by 1 row adds dx. */
         w0_row += dx0;
         w1_row += dx1;
