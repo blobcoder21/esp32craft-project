@@ -1,0 +1,27 @@
+{
+  "session_id": "EXP-20261208-022505",
+  "captures": [
+    {
+      "mode": "LEGACY",
+      "label": "LEGACY",
+      "duration_seconds": 30.00000286102295,
+      "frames_estimated": 600,
+      "timing_samples": []
+    },
+    {
+      "mode": "GREEDY",
+      "label": "GREEDY",
+      "duration_seconds": 30.000002145767212,
+      "frames_estimated": 420,
+      "timing_samples": [
+        "I (35226) greedy_mesh: quads=478, build_time=27288us",
+        "I (39446) greedy_mesh: quads=478, build_time=27288us",
+        "I (43666) greedy_mesh: quads=478, build_time=27288us",
+        "I (47896) greedy_mesh: quads=478, build_time=27288us",
+        "I (52116) greedy_mesh: quads=478, build_time=27288us",
+        "I (56336) greedy_mesh: quads=478, build_time=27288us",
+        "I (60556) greedy_mesh: quads=478, build_time=27288us"
+      ]
+    }
+  ]
+}

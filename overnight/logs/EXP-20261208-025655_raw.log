@@ -1,0 +1,82 @@
+[2026-12-08T02:56:57.739542] rx: I (110) esp_image: segment 3: paddr=0003cd30 vaddr=3fc97224 sizeESP-ROM:esp32s3-20210327
+[2026-12-08T02:56:57.739736] rx: Build:Mar 27 2021
+[2026-12-08T02:56:57.740228] rx: rst:0x15 (USB_UART_CHIP_RESET),boot:0x28 (SPI_FAST_FLASH_BOOT)
+[2026-12-08T02:56:57.740391] rx: Saved PC:0x4037c3ea
+[2026-12-08T02:56:57.740487] rx: SPIWP:0xee
+[2026-12-08T02:56:57.740663] rx: mode:DIO, clock div:1
+[2026-12-08T02:56:57.740880] rx: load:0x3fce2820,len:0x1490
+[2026-12-08T02:56:57.741085] rx: load:0x403c8700,len:0xd4c
+[2026-12-08T02:56:57.741293] rx: load:0x403cb700,len:0x2ea0
+[2026-12-08T02:56:57.741430] rx: entry 0x403c88e8
+[2026-12-08T02:56:57.741933] rx: I (24) boot: ESP-IDF v6.3-dev-133-g37e9033d4ce 2nd stage bootloader
+[2026-12-08T02:56:57.742389] rx: I (25) boot: compile time Dec  7 2026 22:26:03
+[2026-12-08T02:56:57.742652] rx: I (25) boot: chip revision: v0.2
+[2026-12-08T02:56:57.743002] rx: I (26) boot.esp32s3: Boot SPI Speed : 80MHz
+[2026-12-08T02:56:57.743330] rx: I (30) boot.esp32s3: SPI Mode       : DIO
+[2026-12-08T02:56:57.743579] rx: I (34) boot.esp32s3: SPI Flash Size : 2MB
+[2026-12-08T02:56:57.743760] rx: I (38) boot: Partition Table:
+[2026-12-08T02:56:57.744180] rx: I (40) boot: ## Label            Usage          Type ST Offset   Length
+[2026-12-08T02:56:57.744618] rx: I (47) boot:  0 nvs              WiFi data        01 02 00009000 00006000
+[2026-12-08T02:56:57.745040] rx: I (53) boot:  1 phy_init         RF data          01 01 0000f000 00001000
+[2026-12-08T02:56:57.745474] rx: I (60) boot:  2 factory          factory app      00 00 00010000 00100000
+[2026-12-08T02:56:57.745953] rx: I (66) esp_image: segment 0: paddr=00010020 vaddr=3c020020 size=0dfcch ( 57292) map
+[2026-12-08T02:56:57.746441] rx: I (84) esp_image: segment 1: paddr=0001dff4 vaddr=3fc95200 size=02024h (  8228) load
+[2026-12-08T02:56:57.746922] rx: I (86) esp_image: segment 2: paddr=00020020 vaddr=42000020 size=1cd08h (118024) map
+[2026-12-08T02:56:57.747427] rx: I (110) esp_image: segment 3: paddr=0003cd30 vaddr=3fc97224 size=01884h (  6276) load
+[2026-12-08T02:56:57.747928] rx: I (112) esp_image: segment 4: paddr=0003e5bc vaddr=40374000 size=1115ch ( 69980) load
+[2026-12-08T02:56:57.748420] rx: I (130) esp_image: segment 5: paddr=0004f720 vaddr=50000000 size=00024h (    36) load
+[2026-12-08T02:56:57.748755] rx: I (137) boot: Loaded app from partition at offset 0x10000
+[2026-12-08T02:56:57.749022] rx: I (143) octal_psram: vendor id    : 0x0d (AP)
+[2026-12-08T02:56:57.749356] rx: I (143) octal_psram: dev id       : 0x02 (generation 3)
+[2026-12-08T02:56:57.749654] rx: I (144) octal_psram: density      : 0x03 (64 Mbit)
+[2026-12-08T02:56:57.749934] rx: I (146) octal_psram: good-die     : 0x01 (Pass)
+[2026-12-08T02:56:57.750233] rx: I (150) octal_psram: Latency      : 0x01 (Fixed)
+[2026-12-08T02:56:57.750519] rx: I (154) octal_psram: VCC          : 0x01 (3V)
+[2026-12-08T02:56:57.750843] rx: I (158) octal_psram: SRF          : 0x01 (Fast Refresh)
+[2026-12-08T02:56:57.751161] rx: I (163) octal_psram: BurstType    : 0x01 (Hybrid Wrap)
+[2026-12-08T02:56:57.751475] rx: I (168) octal_psram: BurstLen     : 0x01 (32 Byte)
+[2026-12-08T02:56:57.751839] rx: I (173) octal_psram: Readlatency  : 0x02 (10 cycles@Fixed)
+[2026-12-08T02:56:57.752142] rx: I (178) octal_psram: DriveStrength: 0x00 (1/1)
+[2026-12-08T02:56:57.752445] rx: I (182) MSPI Timing: Enter psram timing tuning
+[2026-12-08T02:56:57.752692] rx: I (187) esp_psram: Found 8MB PSRAM device
+[2026-12-08T02:56:57.752883] rx: I (190) esp_psram: Speed: 80MHz
+[2026-12-08T02:56:57.753084] rx: I (193) cpu_start: Multicore app
+[2026-12-08T02:56:57.753335] rx: I (609) esp_psram: SPI SRAM memory test OK
+[2026-12-08T02:56:57.753727] rx: I (617) cpu_start: GPIO 44 and 43 are used as console UART I/O pins
+[2026-12-08T02:56:57.753980] rx: I (618) cpu_start: Pro cpu start user code
+[2026-12-08T02:56:57.754231] rx: I (618) cpu_start: cpu freq: 240000000 Hz
+[2026-12-08T02:56:57.754486] rx: I (619) app_init: Application information:
+[2026-12-08T02:56:57.754878] rx: I (623) app_init: Project name:     esp32s3_ili9341_xpt2046_touch_t
+[2026-12-08T02:56:57.755205] rx: I (629) app_init: App version:      fff7d23-dirty
+[2026-12-08T02:56:57.755554] rx: I (634) app_init: Compile time:     Dec  8 2026 02:35:50
+[2026-12-08T02:56:57.755848] rx: I (639) app_init: ELF file SHA256:  86453b8fb...
+[2026-12-08T02:56:57.756215] rx: I (643) app_init: ESP-IDF:          v6.3-dev-133-g37e9033d4ce
+[2026-12-08T02:56:57.756495] rx: I (648) efuse_init: Min chip rev:     v0.0
+[2026-12-08T02:56:57.756764] rx: I (652) efuse_init: Max chip rev:     v0.99 
+[2026-12-08T02:56:57.757018] rx: I (656) efuse_init: Chip rev:         v0.2
+[2026-12-08T02:56:57.757436] rx: I (660) heap_init: Initializing. RAM available for dynamic allocation:
+[2026-12-08T02:56:57.757796] rx: I (666) heap_init: At 3FCAEB40 len 0003ABD0 (234 KiB): RAM
+[2026-12-08T02:56:57.758140] rx: I (672) heap_init: At 3FCE9710 len 00005724 (21 KiB): RAM
+[2026-12-08T02:56:57.758481] rx: I (677) heap_init: At 3FCF0000 len 00008000 (32 KiB): DRAM
+[2026-12-08T02:56:57.758827] rx: I (682) heap_init: At 600FE000 len 00001FE8 (7 KiB): RTCRAM
+[2026-12-08T02:56:57.759253] rx: I (687) esp_psram: Adding pool of 8192K of PSRAM memory to heap allocator
+[2026-12-08T02:56:57.759500] rx: I (694) spi_flash: detected chip: generic
+[2026-12-08T02:56:57.759698] rx: I (697) spi_flash: flash io: dio
+[2026-12-08T02:56:57.760494] rx: W (700) spi_flash: Detected size(16384k) larger than the size in the binary image header(2048k). Using the size in the binary image header.
+[2026-12-08T02:56:57.760895] rx: I (713) sleep_gpio: Configure to isolate all GPIO pins in sleep state
+[2026-12-08T02:56:57.761340] rx: I (719) sleep_gpio: Enable automatic switching of GPIO sleep configuration
+[2026-12-08T02:56:57.761558] rx: I (726) main_task: Started on CPU0
+[2026-12-08T02:56:57.761784] rx: I (726) main_task: Calling app_main()
+[2026-12-08T02:56:57.762196] rx: I (736) app_main: ESPcraft: Initializing voxel engine for ESP32-S3...
+[2026-12-08T02:56:57.762650] rx: I (1336) display: ILI9341 initialized on SPI2 @ 40000000 Hz, 320x240 landscape
+[2026-12-08T02:56:57.763348] rx: I (1346) display: Double-buffered framebuffers (153600 bytes each) + z-buffer in PSRAM (320x240), 10240-byte DMA bounce x2
+[2026-12-08T02:56:57.763746] rx: I (1346) input: Input init: USB-CDC (Serial/JTAG) + GPIO stubs ready
+[2026-12-08T02:56:57.764184] rx: I (1356) camera: Camera init: pos=(4.00, 6.00, 4.00) yaw=45.00 pitch=-20.00
+[2026-12-08T02:56:57.764640] rx: I (1356) world: World seed: 1441964325 (set WORLD_SEED in menuconfig to reuse it)
+[2026-12-08T02:56:57.764949] rx: I (1446) world: World generated: 64x32x64 (128 KiB)
+[2026-12-08T02:56:57.765330] rx: I (1446) renderer: Renderer init: FB=0x3c056998 ZBUF=0x3c07c99c
+[2026-12-08T02:56:57.765748] rx: I (1446) greedy_mesh: Greedy mesh initialized: 8192 quads capacity
+[2026-12-08T02:56:57.766171] rx: I (1456) renderer: Greedy mesh write buffer allocated: 8192 quads capacity
+[2026-12-08T02:56:57.766483] rx: I (1456) renderer: Worker task created on core 1
+[2026-12-08T02:56:57.766984] rx: I (1466) app_main: Engine ready. Display: 320x240 landscape, PSRAM framebuffer allocated.
+[2026-12-08T02:56:57.767275] tx: CMD: m (Toggle to detect current mode)

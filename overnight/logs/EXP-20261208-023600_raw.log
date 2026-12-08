@@ -1,0 +1,139 @@
+[2026-12-08T02:36:02.097711] rx: I (110) esp_image: segment 3: paddr=0003cb60 vaddr=3fc97164 sizeESP-ROM:esp32s3-20210327
+[2026-12-08T02:36:02.097918] rx: Build:Mar 27 2021
+[2026-12-08T02:36:02.098521] rx: rst:0x15 (USB_UART_CHIP_RESET),boot:0x28 (SPI_FAST_FLASH_BOOT)
+[2026-12-08T02:36:02.098721] rx: Saved PC:0x40054c0c
+[2026-12-08T02:36:02.098819] rx: SPIWP:0xee
+[2026-12-08T02:36:02.098992] rx: mode:DIO, clock div:1
+[2026-12-08T02:36:02.099210] rx: load:0x3fce2820,len:0x1490
+[2026-12-08T02:36:02.099422] rx: load:0x403c8700,len:0xd4c
+[2026-12-08T02:36:02.099644] rx: load:0x403cb700,len:0x2ea0
+[2026-12-08T02:36:02.099782] rx: entry 0x403c88e8
+[2026-12-08T02:36:02.100285] rx: I (24) boot: ESP-IDF v6.3-dev-133-g37e9033d4ce 2nd stage bootloader
+[2026-12-08T02:36:02.100656] rx: I (25) boot: compile time Dec  7 2026 22:26:03
+[2026-12-08T02:36:02.100903] rx: I (25) boot: chip revision: v0.2
+[2026-12-08T02:36:02.101270] rx: I (26) boot.esp32s3: Boot SPI Speed : 80MHz
+[2026-12-08T02:36:02.101585] rx: I (30) boot.esp32s3: SPI Mode       : DIO
+[2026-12-08T02:36:02.101851] rx: I (34) boot.esp32s3: SPI Flash Size : 2MB
+[2026-12-08T02:36:02.102076] rx: I (38) boot: Partition Table:
+[2026-12-08T02:36:02.102655] rx: I (40) boot: ## Label            Usage          Type ST Offset   Length
+[2026-12-08T02:36:02.103194] rx: I (47) boot:  0 nvs              WiFi data        01 02 00009000 00006000
+[2026-12-08T02:36:02.103655] rx: I (53) boot:  1 phy_init         RF data          01 01 0000f000 00001000
+[2026-12-08T02:36:02.104106] rx: I (60) boot:  2 factory          factory app      00 00 00010000 00100000
+[2026-12-08T02:36:02.104611] rx: I (66) esp_image: segment 0: paddr=00010020 vaddr=3c020020 size=0df8ch ( 57228) map
+[2026-12-08T02:36:02.105150] rx: I (84) esp_image: segment 1: paddr=0001dfb4 vaddr=3fc95100 size=02064h (  8292) load
+[2026-12-08T02:36:02.105665] rx: I (86) esp_image: segment 2: paddr=00020020 vaddr=42000020 size=1cb38h (117560) map
+[2026-12-08T02:36:02.106219] rx: I (110) esp_image: segment 3: paddr=0003cb60 vaddr=3fc97164 size=01844h (  6212) load
+[2026-12-08T02:36:02.106761] rx: I (112) esp_image: segment 4: paddr=0003e3ac vaddr=40374000 size=110e8h ( 69864) load
+[2026-12-08T02:36:02.107292] rx: I (130) esp_image: segment 5: paddr=0004f49c vaddr=50000000 size=00024h (    36) load
+[2026-12-08T02:36:02.107651] rx: I (137) boot: Loaded app from partition at offset 0x10000
+[2026-12-08T02:36:02.107939] rx: I (143) octal_psram: vendor id    : 0x0d (AP)
+[2026-12-08T02:36:02.108291] rx: I (143) octal_psram: dev id       : 0x02 (generation 3)
+[2026-12-08T02:36:02.108606] rx: I (144) octal_psram: density      : 0x03 (64 Mbit)
+[2026-12-08T02:36:02.108895] rx: I (146) octal_psram: good-die     : 0x01 (Pass)
+[2026-12-08T02:36:02.109187] rx: I (150) octal_psram: Latency      : 0x01 (Fixed)
+[2026-12-08T02:36:02.109457] rx: I (154) octal_psram: VCC          : 0x01 (3V)
+[2026-12-08T02:36:02.109782] rx: I (158) octal_psram: SRF          : 0x01 (Fast Refresh)
+[2026-12-08T02:36:02.110105] rx: I (163) octal_psram: BurstType    : 0x01 (Hybrid Wrap)
+[2026-12-08T02:36:02.110411] rx: I (168) octal_psram: BurstLen     : 0x01 (32 Byte)
+[2026-12-08T02:36:02.110759] rx: I (173) octal_psram: Readlatency  : 0x02 (10 cycles@Fixed)
+[2026-12-08T02:36:02.111035] rx: I (178) octal_psram: DriveStrength: 0x00 (1/1)
+[2026-12-08T02:36:02.111335] rx: I (182) MSPI Timing: Enter psram timing tuning
+[2026-12-08T02:36:02.111583] rx: I (187) esp_psram: Found 8MB PSRAM device
+[2026-12-08T02:36:02.111781] rx: I (190) esp_psram: Speed: 80MHz
+[2026-12-08T02:36:02.111978] rx: I (193) cpu_start: Multicore app
+[2026-12-08T02:36:02.112234] rx: I (609) esp_psram: SPI SRAM memory test OK
+[2026-12-08T02:36:02.112625] rx: I (617) cpu_start: GPIO 44 and 43 are used as console UART I/O pins
+[2026-12-08T02:36:02.112908] rx: I (618) cpu_start: Pro cpu start user code
+[2026-12-08T02:36:02.113169] rx: I (618) cpu_start: cpu freq: 240000000 Hz
+[2026-12-08T02:36:02.113427] rx: I (619) app_init: Application information:
+[2026-12-08T02:36:02.113818] rx: I (623) app_init: Project name:     esp32s3_ili9341_xpt2046_touch_t
+[2026-12-08T02:36:02.114162] rx: I (629) app_init: App version:      fff7d23-dirty
+[2026-12-08T02:36:02.114519] rx: I (634) app_init: Compile time:     Dec  8 2026 02:35:50
+[2026-12-08T02:36:02.114806] rx: I (639) app_init: ELF file SHA256:  85c7cae62...
+[2026-12-08T02:36:02.115195] rx: I (643) app_init: ESP-IDF:          v6.3-dev-133-g37e9033d4ce
+[2026-12-08T02:36:02.115464] rx: I (648) efuse_init: Min chip rev:     v0.0
+[2026-12-08T02:36:02.115746] rx: I (652) efuse_init: Max chip rev:     v0.99 
+[2026-12-08T02:36:02.116020] rx: I (656) efuse_init: Chip rev:         v0.2
+[2026-12-08T02:36:02.116448] rx: I (660) heap_init: Initializing. RAM available for dynamic allocation:
+[2026-12-08T02:36:02.116813] rx: I (666) heap_init: At 3FCAFA40 len 00039CD0 (231 KiB): RAM
+[2026-12-08T02:36:02.117173] rx: I (671) heap_init: At 3FCE9710 len 00005724 (21 KiB): RAM
+[2026-12-08T02:36:02.117520] rx: I (677) heap_init: At 3FCF0000 len 00008000 (32 KiB): DRAM
+[2026-12-08T02:36:02.117867] rx: I (682) heap_init: At 600FE000 len 00001FE8 (7 KiB): RTCRAM
+[2026-12-08T02:36:02.118301] rx: I (687) esp_psram: Adding pool of 8192K of PSRAM memory to heap allocator
+[2026-12-08T02:36:02.118549] rx: I (694) spi_flash: detected chip: generic
+[2026-12-08T02:36:02.118746] rx: I (697) spi_flash: flash io: dio
+[2026-12-08T02:36:02.119558] rx: W (700) spi_flash: Detected size(16384k) larger than the size in the binary image header(2048k). Using the size in the binary image header.
+[2026-12-08T02:36:02.119963] rx: I (713) sleep_gpio: Configure to isolate all GPIO pins in sleep state
+[2026-12-08T02:36:02.120403] rx: I (719) sleep_gpio: Enable automatic switching of GPIO sleep configuration
+[2026-12-08T02:36:02.120613] rx: I (726) main_task: Started on CPU0
+[2026-12-08T02:36:02.120839] rx: I (726) main_task: Calling app_main()
+[2026-12-08T02:36:02.121249] rx: I (736) app_main: ESPcraft: Initializing voxel engine for ESP32-S3...
+[2026-12-08T02:36:02.121698] rx: I (1336) display: ILI9341 initialized on SPI2 @ 40000000 Hz, 320x240 landscape
+[2026-12-08T02:36:02.122382] rx: I (1346) display: Double-buffered framebuffers (153600 bytes each) + z-buffer in PSRAM (320x240), 10240-byte DMA bounce x2
+[2026-12-08T02:36:02.122768] rx: I (1346) input: Input init: USB-CDC (Serial/JTAG) + GPIO stubs ready
+[2026-12-08T02:36:02.123196] rx: I (1356) camera: Camera init: pos=(4.00, 6.00, 4.00) yaw=45.00 pitch=-20.00
+[2026-12-08T02:36:02.123650] rx: I (1356) world: World seed: 142891926 (set WORLD_SEED in menuconfig to reuse it)
+[2026-12-08T02:36:02.123945] rx: I (1446) world: World generated: 64x32x64 (128 KiB)
+[2026-12-08T02:36:02.124310] rx: I (1446) renderer: Renderer init: FB=0x3c056998 ZBUF=0x3c07c99c
+[2026-12-08T02:36:02.124685] rx: I (1446) greedy_mesh: Greedy mesh initialized: 8192 quads capacity
+[2026-12-08T02:36:02.125196] rx: I (1456) renderer: Greedy mesh write buffer allocated: 8192 quads capacity
+[2026-12-08T02:36:02.125509] rx: I (1456) renderer: Worker task created on core 1
+[2026-12-08T02:36:02.126012] rx: I (1466) app_main: Engine ready. Display: 320x240 landscape, PSRAM framebuffer allocated.
+[2026-12-08T02:36:02.126361] tx: CMD: m (Toggle to detect current mode)
+[2026-12-08T02:36:02.226764] rx: I (2056) renderer: Render mode changed to GREEDY
+[2026-12-08T02:36:02.226916] rx: Render mode: GREEDY
+[2026-12-08T02:36:02.227277] tx: CMD: m (Toggle to LEGACY)
+[2026-12-08T02:36:02.327897] rx: I (2086) greedy_mesh: Built greedy mesh: 385 quads in 14020 us
+[2026-12-08T02:36:02.328262] rx: I (2176) renderer: Render mode changed to LEGACY
+[2026-12-08T02:36:02.328408] rx: Render mode: LEGACY
+[2026-12-08T02:36:04.464549] rx: I (4366) timing: [59] clear 9438us, build+sort 7062us, core0 raster 19206us, wait-for-core1 12070us, render total 38356us, flush call 741us, frame 48535us (~20 FPS)
+[2026-12-08T02:36:04.480090] rx: I (4366) timing: 20.7 fps | input 0.03 phys 0.08 render 46.88 (build 6.17 sort 0.86 raster 30.40 mesh 0.47 dma 1.20 waitGeom 11.78; 157 vox, 204 faces, 0 dirty) flush 1.20 ms
+[2026-12-08T02:36:07.401034] rx: I (7296) timing: [59] clear 9434us, build+sort 7052us, core0 raster 19206us, wait-for-core1 12070us, render total 38340us, flush call 739us, frame 48513us (~20 FPS)
+[2026-12-08T02:36:07.416343] rx: I (7306) timing: 20.5 fps | input 0.02 phys 0.08 render 47.78 (build 6.17 sort 0.87 raster 31.29 mesh 0.00 dma 0.74 waitGeom 12.11; 157 vox, 208 faces, 1 dirty) flush 0.74 ms
+[2026-12-08T02:36:10.338595] rx: I (10236) timing: [59] clear 9443us, build+sort 7059us, core0 raster 19216us, wait-for-core1 12078us, render total 38371us, flush call 736us, frame 48550us (~20 FPS)
+[2026-12-08T02:36:10.354247] rx: I (10246) timing: 20.5 fps | input 0.02 phys 0.08 render 47.79 (build 6.17 sort 0.87 raster 31.30 mesh 0.00 dma 0.74 waitGeom 12.11; 157 vox, 208 faces, 1 dirty) flush 0.74 ms
+[2026-12-08T02:36:13.276114] rx: I (13176) timing: [59] clear 9441us, build+sort 7057us, core0 raster 19212us, wait-for-core1 12064us, render total 38346us, flush call 737us, frame 48524us (~20 FPS)
+[2026-12-08T02:36:13.291556] rx: I (13176) timing: 20.5 fps | input 0.02 phys 0.08 render 47.79 (build 6.17 sort 0.87 raster 31.29 mesh 0.00 dma 0.74 waitGeom 12.11; 157 vox, 208 faces, 1 dirty) flush 0.74 ms
+[2026-12-08T02:36:16.213966] rx: I (16116) timing: [59] clear 9443us, build+sort 7059us, core0 raster 19207us, wait-for-core1 12064us, render total 38344us, flush call 739us, frame 48526us (~20 FPS)
+[2026-12-08T02:36:16.229459] rx: I (16116) timing: 20.5 fps | input 0.02 phys 0.08 render 47.79 (build 6.17 sort 0.87 raster 31.29 mesh 0.00 dma 0.74 waitGeom 12.11; 157 vox, 208 faces, 1 dirty) flush 0.74 ms
+[2026-12-08T02:36:19.151728] rx: I (19056) timing: [59] clear 9441us, build+sort 7053us, core0 raster 19231us, wait-for-core1 12058us, render total 38359us, flush call 740us, frame 48540us (~20 FPS)
+[2026-12-08T02:36:19.167335] rx: I (19056) timing: 20.5 fps | input 0.02 phys 0.08 render 47.79 (build 6.17 sort 0.87 raster 31.30 mesh 0.00 dma 0.74 waitGeom 12.10; 157 vox, 208 faces, 1 dirty) flush 0.74 ms
+[2026-12-08T02:36:22.089143] rx: I (21986) timing: [59] clear 9440us, build+sort 7061us, core0 raster 19196us, wait-for-core1 12063us, render total 38334us, flush call 739us, frame 48513us (~20 FPS)
+[2026-12-08T02:36:22.104488] rx: I (21996) timing: 20.5 fps | input 0.02 phys 0.08 render 47.78 (build 6.17 sort 0.87 raster 31.29 mesh 0.00 dma 0.74 waitGeom 12.11; 157 vox, 208 faces, 1 dirty) flush 0.75 ms
+[2026-12-08T02:36:25.026834] rx: I (24926) timing: [59] clear 9442us, build+sort 7058us, core0 raster 19221us, wait-for-core1 12070us, render total 38362us, flush call 737us, frame 48541us (~20 FPS)
+[2026-12-08T02:36:25.042213] rx: I (24926) timing: 20.5 fps | input 0.02 phys 0.08 render 47.79 (build 6.17 sort 0.87 raster 31.30 mesh 0.00 dma 0.74 waitGeom 12.11; 157 vox, 208 faces, 1 dirty) flush 0.74 ms
+[2026-12-08T02:36:27.964506] rx: I (27866) timing: [59] clear 9445us, build+sort 7058us, core0 raster 19213us, wait-for-core1 12063us, render total 38352us, flush call 735us, frame 48532us (~20 FPS)
+[2026-12-08T02:36:27.980043] rx: I (27866) timing: 20.5 fps | input 0.02 phys 0.08 render 47.80 (build 6.17 sort 0.87 raster 31.30 mesh 0.00 dma 0.74 waitGeom 12.10; 157 vox, 208 faces, 1 dirty) flush 0.74 ms
+[2026-12-08T02:36:30.902140] rx: I (30806) timing: [59] clear 9437us, build+sort 7052us, core0 raster 19242us, wait-for-core1 12051us, render total 38358us, flush call 744us, frame 48539us (~20 FPS)
+[2026-12-08T02:36:30.917546] rx: I (30806) timing: 20.5 fps | input 0.02 phys 0.08 render 47.79 (build 6.17 sort 0.87 raster 31.30 mesh 0.00 dma 0.74 waitGeom 12.10; 157 vox, 208 faces, 1 dirty) flush 0.74 ms
+[2026-12-08T02:36:33.329158] tx: CMD: m (Toggle to GREEDY)
+[2026-12-08T02:36:33.429769] rx: I (33256) renderer: Render mode changed to GREEDY
+[2026-12-08T02:36:33.429929] rx: Render mode: GREEDY
+[2026-12-08T02:36:33.430292] rx: I (33336) greedy_mesh: Built greedy mesh: 385 quads in 21678 us
+[2026-12-08T02:36:33.945137] rx: I (33846) timing: [59] clear 9441us, build+sort 7080us, core0 raster 23573us, wait-for-core1 17342us, render total 48010us, flush call 712us, frame 58163us (~17 FPS)
+[2026-12-08T02:36:33.949833] rx: I (33846) greedy_mesh: quads=385, build_time=21678us
+[2026-12-08T02:36:33.965254] rx: I (33856) timing: 19.8 fps | input 0.03 phys 0.09 render 49.53 (build 6.19 sort 0.86 raster 32.91 mesh 3.49 dma 0.74 waitGeom 13.00; 157 vox, 237 faces, 1 dirty) flush 0.75 ms
+[2026-12-08T02:36:37.448056] rx: I (37346) timing: [59] clear 9440us, build+sort 7065us, core0 raster 22932us, wait-for-core1 17353us, render total 47365us, flush call 736us, frame 57541us (~17 FPS)
+[2026-12-08T02:36:37.452722] rx: I (37356) greedy_mesh: quads=385, build_time=21678us
+[2026-12-08T02:36:37.468421] rx: I (37356) timing: 17.2 fps | input 0.02 phys 0.09 render 57.12 (build 6.17 sort 0.87 raster 40.63 mesh 21.68 dma 0.73 waitGeom 17.33; 157 vox, 385 faces, 2 dirty) flush 0.74 ms
+[2026-12-08T02:36:40.943845] rx: I (40846) timing: [59] clear 9451us, build+sort 7061us, core0 raster 23006us, wait-for-core1 17392us, render total 47475us, flush call 732us, frame 57658us (~17 FPS)
+[2026-12-08T02:36:40.948501] rx: I (40846) greedy_mesh: quads=385, build_time=21678us
+[2026-12-08T02:36:40.963963] rx: I (40856) timing: 17.2 fps | input 0.03 phys 0.08 render 57.00 (build 6.17 sort 0.87 raster 40.50 mesh 21.68 dma 0.73 waitGeom 17.34; 157 vox, 385 faces, 2 dirty) flush 0.74 ms
+[2026-12-08T02:36:44.436772] rx: I (44336) timing: [59] clear 9446us, build+sort 7064us, core0 raster 23164us, wait-for-core1 17361us, render total 47604us, flush call 742us, frame 57792us (~17 FPS)
+[2026-12-08T02:36:44.441212] rx: I (44336) greedy_mesh: quads=385, build_time=21678us
+[2026-12-08T02:36:44.456755] rx: I (44346) timing: 17.3 fps | input 0.03 phys 0.09 render 56.93 (build 6.17 sort 0.87 raster 40.44 mesh 21.68 dma 0.74 waitGeom 17.35; 157 vox, 385 faces, 2 dirty) flush 0.75 ms
+[2026-12-08T02:36:47.924602] rx: I (47826) timing: [59] clear 9449us, build+sort 7062us, core0 raster 22956us, wait-for-core1 17430us, render total 47463us, flush call 737us, frame 57649us (~17 FPS)
+[2026-12-08T02:36:47.929336] rx: I (47826) greedy_mesh: quads=385, build_time=21678us
+[2026-12-08T02:36:47.944921] rx: I (47836) timing: 17.3 fps | input 0.03 phys 0.09 render 56.86 (build 6.17 sort 0.87 raster 40.36 mesh 21.68 dma 0.74 waitGeom 17.36; 157 vox, 385 faces, 2 dirty) flush 0.74 ms
+[2026-12-08T02:36:51.406484] rx: I (51306) timing: [59] clear 9448us, build+sort 7062us, core0 raster 22806us, wait-for-core1 17506us, render total 47389us, flush call 742us, frame 57579us (~17 FPS)
+[2026-12-08T02:36:51.411167] rx: I (51306) greedy_mesh: quads=385, build_time=21678us
+[2026-12-08T02:36:51.426598] rx: I (51316) timing: 17.3 fps | input 0.03 phys 0.09 render 56.76 (build 6.17 sort 0.87 raster 40.26 mesh 21.68 dma 0.74 waitGeom 17.45; 157 vox, 385 faces, 2 dirty) flush 0.75 ms
+[2026-12-08T02:36:54.887889] rx: I (54786) timing: [59] clear 9451us, build+sort 7062us, core0 raster 22902us, wait-for-core1 17487us, render total 47466us, flush call 737us, frame 57654us (~17 FPS)
+[2026-12-08T02:36:54.892567] rx: I (54796) greedy_mesh: quads=385, build_time=21678us
+[2026-12-08T02:36:54.907975] rx: I (54796) timing: 17.3 fps | input 0.03 phys 0.09 render 56.75 (build 6.17 sort 0.87 raster 40.25 mesh 21.68 dma 0.74 waitGeom 17.48; 157 vox, 385 faces, 2 dirty) flush 0.74 ms
+[2026-12-08T02:36:58.369285] rx: I (58266) timing: [59] clear 9440us, build+sort 7064us, core0 raster 22933us, wait-for-core1 17475us, render total 47487us, flush call 743us, frame 57670us (~17 FPS)
+[2026-12-08T02:36:58.373727] rx: I (58276) greedy_mesh: quads=385, build_time=21678us
+[2026-12-08T02:36:58.389258] rx: I (58276) timing: 17.3 fps | input 0.03 phys 0.09 render 56.74 (build 6.17 sort 0.87 raster 40.25 mesh 21.68 dma 0.75 waitGeom 17.48; 157 vox, 385 faces, 2 dirty) flush 0.75 ms
+[2026-12-08T02:37:01.849799] rx: I (61746) timing: [59] clear 9452us, build+sort 7055us, core0 raster 22908us, wait-for-core1 17488us, render total 47467us, flush call 737us, frame 57656us (~17 FPS)
+[2026-12-08T02:37:01.854475] rx: I (61756) greedy_mesh: quads=385, build_time=21678us
+[2026-12-08T02:37:01.870190] rx: I (61756) timing: 17.3 fps | input 0.03 phys 0.08 render 56.74 (build 6.17 sort 0.87 raster 40.25 mesh 21.68 dma 0.74 waitGeom 17.48; 157 vox, 385 faces, 2 dirty) flush 0.74 ms

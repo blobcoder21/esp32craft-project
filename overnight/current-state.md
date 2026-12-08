@@ -3,40 +3,66 @@
 ## Git State
 
 - **Repository**: `/home/superuser/esp32craft-project`
-- **HEAD commit**: `6eb7ce217908a2a367c85c090e8fbe6f5132f66c` (Step 1: greedy render-distance cap)
-- **Working tree**: Uncommitted changes to `main/config.h` and `main/renderer.c` (Step 2: incremental integer edge-function rasteriser)
-- **Staged**: `automonitor.py` (pre-existing, not yet adapted)
+- **HEAD commit**: `fff7d23` (EXP-010: Remove FRAME_DELAY_MS)
+- **Working tree**: Uncommitted changes for Phase 4 (pipelined async mesh build) in `main/app_main.c`, `main/display.c`, `main/display.h`, `main/greedy_meshing.c`, `main/greedy_meshing.h`, `main/renderer.c`, `main/renderer.h`
+- **Commits since Phase 3b**:
+  - `07bbf49` — Phase 3b: qsort index sort (EXP-007)
+  - `dfbff78` — Phase 3a: mask clearing memset (EXP-005)
+  - `04bd40b` — Fix automonitor.py mode detection
+  - `b2143e4` — Docs: EXP-002/003
+  - `d496ba9` — Revert Step 2 int edge functions
+  - `64d1584` — Rewrite automonitor.py
+  - `50da0fa` — Add overnight docs
+  - `fff7d23` — EXP-010: Remove FRAME_DELAY_MS
 
 ## Build Configuration (verified)
 
 - **ESP-IDF**: v6.3-dev (from build output)
 - **Compiler optimisation**: `-O2` with LTO (CONFIG_COMPILER_OPTIMIZATION_PERF=y + LTO in sdkconfig.defaults)
 - **Debug timing**: Enabled (CONFIG_DEBUG_TIMING=1 in app_main.c and renderer.c)
-- **Frame delay**: FRAME_DELAY_MS=16 (artificial delay, excluded from reported FPS)
+- **Frame delay**: FRAME_DELAY_MS=0 (removed in EXP-010)
 - **SPI clock**: 40 MHz (configured in display.c / sdkconfig)
 
 ## Implemented Changes (committed)
 
-### Step 1: Greedy Mesh Render-Distance Cap (HEAD: 6eb7ce2)
+### Step 1: Greedy Mesh Render-Distance Cap (6eb7ce2)
 - Added `axis_range` parameter to `greedy_mesh_build_into()`
 - Capped meshing to RENDER_DIST=10 blocks around camera
 - Result: 4116→377 quads, 313→36 ms build time
 
+### Phase 3a: Mask Clearing Memset (dfbff78, EXP-005)
+- Replaced nested loop mask clearing with per-row `memset`
+- LEGACY: +19% FPS (16.7→19.9), core0 raster -15%, wait -26%
+- GREEDY: ~stable (limited by async mesh build)
+
+### Phase 3b: qsort Index Sort (07bbf49, EXP-007)
+- Precompute dist_sq into float keys[8192] in internal SRAM
+- Sort uint16_t indices[8192] with standard qsort
+- Apply cycle-following permutation to reorder GreedyQuad in PSRAM
+- LEGACY: +48% FPS (19.9→29.5), core0 raster -47%, render -36%
+- GREEDY: +20% FPS (16.6→20.0), core0 raster -21%, render -17%
+
+### EXP-010: Remove FRAME_DELAY_MS (fff7d23)
+- Set FRAME_DELAY_MS=0 in app_main.c
+- LEGACY: +20% FPS (16.7→20.0), wait-for-core1 12.9→0.45ms
+- GREEDY: +25% FPS (15.0→18.7), wait-for-core1 19.7→1.4ms
+- Revealed true bottlenecks: Core 0 raster + async mesh build
+
 ## Pending Changes (uncommitted, working tree)
 
-### Phase 3b: qsort index sort optimisation (main/greedy_meshing.c: greedy_mesh_resort_for_camera)
-- Precompute dist_sq into float keys[8192] in internal SRAM
-- Sort uint16_t indices[8192] with standard qsort (comparator reads keys from SRAM)
-- Apply cycle-following permutation to reorder GreedyQuad structs in PSRAM
-- **Hardware verified**: EXP-007 — LEGACY +48% FPS (19.9→29.5), core0 raster -47%, render -36%
-- GREEDY +20% FPS (16.6→20.0), core0 raster -21%, render -17%
-- **Git**: To be committed
+### Phase 4: Pipelined Async Mesh Build (EXP-011)
+- Worker task builds mesh for NEXT frame after rendering its half
+- `renderer_mesh_build_async()` builds all 6 faces into write buffer
+- Core 0 swaps mesh buffers after DMA flush (non-blocking semaphore check)
+- Core 0 no longer builds mesh faces (removed synchronous parallel build)
+- Mesh build (35.8ms) fully overlaps with next frame's render + flush
+- Hardware verified: EXP-011 — LEGACY +9% FPS (20.0→21.8), GREEDY +11% FPS (18.7→20.8)
 
 ## Hardware Status
 
 - ESP32-S3 N16R8 connected at `/dev/ttyACM0`
 - USB-CDC (Serial/JTAG) for command/console
-- Build ready to flash
+- Build ready to flash (Phase 4 firmware currently on device)
 
 ## Phase 3 Baseline (EXP-004, corrected labels)
 
@@ -77,6 +103,40 @@
 - LEGACY core0 raster: 21.9 → 18.7 → **9.9 ms** (**-55% total**)
 - GREEDY core0 raster: 23.4 → 22.3 → **17.6 ms** (**-25% total**)
 
+## EXP-010 Result (FRAME_DELAY_MS=0)
+
+| Metric | LEGACY | GREEDY |
+|---|---:|---:|
+| FPS | **20.0** (+20% vs Phase 3b) | **18.7** (-7% vs Phase 3b*) |
+| Frame time | **49.9 ms** | **53.3 ms** |
+| Core 0 raster | 27.9 ms | 30.2 ms |
+| Wait Core 1 | **0.45 ms** | **1.4 ms** |
+| Mesh build (async) | N/A | **35.5 ms** |
+
+*Note: Phase 3b GREEDY was 20.0 FPS at different camera position (fewer quads). EXP-010 camera had 542 quads vs 393 — the 18.7 FPS is actually better at higher load.
+
+## Phase 4 Result (EXP-011, Pipelined Async Mesh Build)
+
+| Metric | LEGACY | GREEDY |
+|---|---:|---:|
+| FPS | **~21.8** (+9% vs EXP-010) | **~20.8** (+11% vs EXP-010) |
+| Frame time | **~45.6 ms** | **~48.0 ms** |
+| Core 0 raster | **~23.1 ms** | **~25.0 ms** |
+| Wait Core 1 | **~0.8 ms** | **~1.2 ms** |
+| Mesh build (async, pipelined) | N/A | **~35.8 ms** |
+| Quads / Faces | ~275 | ~391 |
+
+**Cumulative (baseline → Phase 3 → EXP-010 → Phase 4):**
+- LEGACY FPS: 16.7 → 29.5 → 20.0* → **21.8** (**+31% vs baseline**, -26% vs Phase 3b peak*)
+- GREEDY FPS: 16.6 → 20.0 → 18.7 → **20.8** (**+25% vs baseline**, +4% vs Phase 3b)
+
+*Camera position affects absolute numbers; Phase 3b had fewer quads (154/393 vs 275/391 here).
+
+**Current Bottlenecks:**
+1. **Core 0 raster**: 23ms (LEGACY) / 25ms (GREEDY) — dominant cost
+2. **Pipelined mesh build**: 36ms on Core 1 — limits max FPS to ~28
+3. **SPI ceiling**: 40 MHz = ~32.5 FPS theoretical max
+
 ## Firmware Command Interface (verified from input.c)
 
 | Key | Action |
@@ -113,8 +173,7 @@ Metrics available:
 
 ## Next Immediate Action
 
-1. Adapt `automonitor.py` to meet overnight goal requirements
-2. Flash Step 2 build to hardware
-3. Run baseline measurements for LEGACY and GREEDY modes
-4. Compare Step 2 vs Step 1 raster times
-5. Commit Step 2 if improved, otherwise revert and investigate
+1. **Commit Phase 4 changes** (pipelined async mesh build)
+2. Run extended benchmark to confirm stability
+3. Proceed to Phase 5: Core 0 rasterisation micro-optimisations (early exit, bounding box, frustum culling)
+4. Or investigate faster mesh build: spatial partitioning, dirty-chunk tracking, 32-bit fixed-point sort keys

@@ -1,0 +1,5 @@
+{"session_id": "EXP-20261208-025655", "timestamp": "2026-12-08T02:56:55.737843", "event_type": "session_start", "data": {"session_id": "EXP-20261208-025655", "timestamp": "2026-12-08T02:56:55.737831", "port": "/dev/ttyACM0", "baud": 115200}}
+{"session_id": "EXP-20261208-025655", "timestamp": "2026-12-08T02:56:55.738595", "event_type": "connection", "data": {"status": "connected", "details": "attempt=1"}}
+{"session_id": "EXP-20261208-025655", "timestamp": "2026-12-08T02:56:57.767240", "event_type": "command_sent", "data": {"command": "m", "description": "Toggle to detect current mode"}}
+{"session_id": "EXP-20261208-025655", "timestamp": "2026-12-08T02:57:02.892296", "event_type": "connection", "data": {"status": "disconnected", "details": ""}}
+{"session_id": "EXP-20261208-025655", "timestamp": "2026-12-08T02:57:02.892366", "event_type": "session_end", "data": {"timestamp": "2026-12-08T02:57:02.892363"}}

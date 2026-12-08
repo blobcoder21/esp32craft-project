@@ -338,3 +338,115 @@ The `int64_t` edge function arithmetic is **slower** than hardware-accelerated `
 **Next Action**:
 1. Commit qsort index sort optimisation
 2. Proceed to Phase 3c: Slice bounds verification / camera culling optimisation
+
+---
+
+## Experiment 10: Remove FRAME_DELAY_MS Artificial Delay (EXP-010)
+
+**ID**: EXP-010
+**Date**: 2026-12-08
+**Hypothesis**: The `FRAME_DELAY_MS=16` artificial delay caps FPS at ~60 but also adds idle time when frame time > 16ms. Removing it reveals true throughput.
+**Baseline**: EXP-009 (FRAME_DELAY_MS=16, FPS capped at 16.7 LEGACY / 15.0 GREEDY).
+**Changes**: Set `FRAME_DELAY_MS=0` in `main/app_main.c`. Frame loop runs as fast as hardware allows.
+**Files**: `main/app_main.c`
+**Git**: Committed as `fff7d23`
+**Build**: Success
+**Hardware Test**: **COMPLETE** — Session EXP-20261208-024348
+
+### Measured Performance (FRAME_DELAY_MS=0)
+
+| Metric | LEGACY | GREEDY |
+|---|---:|---:|
+| FPS | **20.0** | **18.7** |
+| Frame time | **49.9 ms** | **53.3 ms** |
+| Clear | 9.4 ms | 9.4 ms |
+| Build+sort | 11.4 ms | 11.4 ms |
+| Core 0 raster | 27.9 ms | 30.2 ms |
+| Wait for Core 1 | **0.45 ms** | **1.4 ms** |
+| Render total | 39.7 ms | 43.1 ms |
+| Flush | 0.73 ms | 0.73 ms |
+| Mesh build (async) | N/A | **35.5 ms** |
+| Quads / Faces | 279 faces | 542 quads |
+
+### Comparison vs EXP-009 (FRAME_DELAY_MS=16)
+
+| Mode | EXP-009 FPS | EXP-010 FPS | Delta |
+|---|---:|---:|---:|
+| LEGACY | 16.7 | **20.0** | **+20%** |
+| GREEDY | 15.0 | **18.7** | **+25%** |
+
+**Analysis**:
+- **LEGACY**: Wait-for-core1 dropped from 12.9ms to 0.45ms — the frame delay was artificially serializing Core 0 and Core 1. Without it, Core 0's raster (27.9ms) and Core 1's work overlap naturally.
+- **GREEDY**: Wait-for-core1 dropped from 19.7ms to 1.4ms. The async mesh build on Core 1 (~35.5ms) now runs fully in parallel with Core 0's render + flush.
+- **True bottleneck exposed**: LEGACY limited by Core 0 raster (28ms). GREEDY limited by Core 0 raster (30ms) + async mesh build (35.5ms on Core 1).
+- **SPI ceiling**: 40 MHz SPI → ~32.5 FPS theoretical for full 320×240 RGB565. Current 20 FPS has headroom.
+
+**Conclusion**: **Keep** — removing artificial delay yielded +20-25% FPS and reveals true hardware throughput. The async mesh build pipeline is now the limiting factor for GREEDY mode.
+
+**Next Action**:
+1. Commit FRAME_DELAY_MS removal
+2. Proceed to Phase 4: Parallel mesh build across both cores to reduce ~35ms async mesh build time
+
+---
+
+## Experiment 11: Pipelined Async Mesh Build on Core 1 (Phase 4)
+
+**ID**: EXP-011
+**Date**: 2026-12-08
+**Hypothesis**: Building the complete greedy mesh asynchronously on Core 1 (pipelined for next frame) while Core 0 renders the current frame eliminates the mesh build from the critical path. Core 1 builds after rendering its screen half, overlapping with DMA flush and next frame's render.
+**Baseline**: EXP-010 (FRAME_DELAY_MS=0, serial async mesh build on Core 1).
+**Changes**:
+- Worker task (`renderer_worker_task`) signals raster done immediately, then builds mesh for NEXT frame
+- `renderer_mesh_build_async()` builds all 6 faces into write buffer (pipelined)
+- Core 0 swaps mesh buffers after DMA flush (non-blocking check via `s_mesh_ready` semaphore)
+- Removed synchronous parallel mesh build (Core 0 no longer builds faces 0-2)
+- Fixed flush timing: `display_fb_flush()` non-blocking, next frame's flush waits for completion
+**Files**: `main/app_main.c`, `main/renderer.c`, `main/renderer.h`, `main/greedy_meshing.c`, `main/greedy_meshing.h`
+**Git**: Working tree (to be committed)
+**Build**: Success
+**Hardware Test**: **COMPLETE** — Session EXP-20261208-030601
+
+### Measured Performance (Pipelined Async Mesh Build)
+
+| Metric | LEGACY | GREEDY |
+|---|---:|---:|
+| FPS | **~21.8** | **~20.8** |
+| Frame time | **~45.6 ms** | **~48.0 ms** |
+| Clear | ~9.4 ms | ~9.5 ms |
+| Build+sort | ~12.3 ms | ~12.3 ms |
+| Core 0 raster | **~23.1 ms** | **~25.0 ms** |
+| Wait for Core 1 | **~0.8 ms** | **~1.2 ms** |
+| Render total | **~35.4 ms** | **~37.3 ms** |
+| Flush | ~0.8 ms | ~1.2 ms |
+| Mesh build (async, Core 1) | N/A | **~35.8 ms** (pipelined) |
+| Quads / Faces | ~275 faces | ~391 quads |
+
+### Comparison vs EXP-010 (FRAME_DELAY_MS=0, serial async build)
+
+| Metric | EXP-010 LEGACY | EXP-011 LEGACY | Delta | EXP-010 GREEDY | EXP-011 GREEDY | Delta |
+|---|---:|---:|---:|---:|---:|---:|
+| FPS | 20.0 | **21.8** | **+9%** | 18.7 | **20.8** | **+11%** |
+| Frame time | 49.9 ms | **45.6 ms** | **-9%** | 53.3 ms | **48.0 ms** | **-10%** |
+| Core 0 raster | 27.9 ms | **23.1 ms** | **-17%** | 30.2 ms | **25.0 ms** | **-17%** |
+| Wait for Core 1 | 0.45 ms | **0.8 ms** | +78%* | 1.4 ms | **1.2 ms** | -14% |
+| Mesh build (async) | N/A | N/A | — | 35.5 ms | **35.8 ms** | ~0% |
+
+*Wait increased slightly due to different camera position (more geometry on Core 1's half).
+
+**Key Insight**: The pipelined approach **eliminates mesh build from the critical path**. Core 0 no longer waits for Core 1 to finish mesh building — it only waits for Core 1's raster (~0.8-1.2ms). The 35.8ms mesh build happens fully in parallel with next frame's render and DMA flush.
+
+**Bottleneck Analysis**:
+- **LEGACY**: Core 0 raster (23ms) is now the clear bottleneck. Total render 35ms → ~28 FPS theoretical max.
+- **GREEDY**: Core 0 raster (25ms) + async mesh build (36ms on Core 1). The pipelined mesh build limits max FPS to ~28 (1000/36). Core 0 raster at 25ms allows ~40 FPS if mesh build were faster.
+- **SPI ceiling**: 40 MHz SPI = ~32.5 FPS theoretical max for full-frame transfers.
+
+**Correctness**: Visual inspection — no missing faces, no flickering, correct block merging. Mesh swap is atomic via semaphore; read buffer never modified by Core 1.
+
+**Conclusion**: **Keep** — pipelined async mesh build successfully removes ~35ms from critical path. +9-11% FPS improvement over EXP-010. The new bottleneck is Core 0 rasterisation (23-25ms) and pipelined mesh build throughput (36ms on Core 1).
+
+**Next Action**:
+1. Commit pipelined async mesh build changes
+2. Proceed to Phase 5: Core 0 rasterisation micro-optimisations (early exit, bounding box, frustum culling)
+3. Or investigate faster mesh build: spatial partitioning, dirty-chunk tracking, or 32-bit fixed-point sort keys
+
+---

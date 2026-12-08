@@ -1,0 +1,13 @@
+{"session_id": "EXP-20261208-023600", "timestamp": "2026-12-08T02:36:00.095662", "event_type": "session_start", "data": {"session_id": "EXP-20261208-023600", "timestamp": "2026-12-08T02:36:00.095654", "port": "/dev/ttyACM0", "baud": 115200}}
+{"session_id": "EXP-20261208-023600", "timestamp": "2026-12-08T02:36:00.096756", "event_type": "connection", "data": {"status": "connected", "details": "attempt=1"}}
+{"session_id": "EXP-20261208-023600", "timestamp": "2026-12-08T02:36:02.126296", "event_type": "command_sent", "data": {"command": "m", "description": "Toggle to detect current mode"}}
+{"session_id": "EXP-20261208-023600", "timestamp": "2026-12-08T02:36:02.227231", "event_type": "command_sent", "data": {"command": "m", "description": "Toggle to LEGACY"}}
+{"session_id": "EXP-20261208-023600", "timestamp": "2026-12-08T02:36:02.328441", "event_type": "mode_change", "data": {"mode": "LEGACY", "verified": true}}
+{"session_id": "EXP-20261208-023600", "timestamp": "2026-12-08T02:36:02.328491", "event_type": "capture_start", "data": {"label": "LEGACY", "duration": 30}}
+{"session_id": "EXP-20261208-023600", "timestamp": "2026-12-08T02:36:32.328504", "event_type": "capture_complete", "data": {"duration_seconds": 30.000003337860107, "frames_estimated": 600}}
+{"session_id": "EXP-20261208-023600", "timestamp": "2026-12-08T02:36:33.329097", "event_type": "command_sent", "data": {"command": "m", "description": "Toggle to GREEDY"}}
+{"session_id": "EXP-20261208-023600", "timestamp": "2026-12-08T02:36:33.430322", "event_type": "mode_change", "data": {"mode": "GREEDY", "verified": true}}
+{"session_id": "EXP-20261208-023600", "timestamp": "2026-12-08T02:36:33.430367", "event_type": "capture_start", "data": {"label": "GREEDY", "duration": 30}}
+{"session_id": "EXP-20261208-023600", "timestamp": "2026-12-08T02:37:03.430381", "event_type": "capture_complete", "data": {"duration_seconds": 30.00000238418579, "frames_estimated": 540}}
+{"session_id": "EXP-20261208-023600", "timestamp": "2026-12-08T02:37:03.432823", "event_type": "connection", "data": {"status": "disconnected", "details": ""}}
+{"session_id": "EXP-20261208-023600", "timestamp": "2026-12-08T02:37:03.432895", "event_type": "session_end", "data": {"timestamp": "2026-12-08T02:37:03.432892"}}
