@@ -162,14 +162,14 @@ static void greedy_mesh_slice(GreedyMesh *mesh, int slice_coord, int face,
 
             /* Compute width: extend right while same block type */
             int w = 1;
-            while (u + w <= u1 && mask[v * dim_u + u + w] == block_type) {
+            while (u + w <= u1 && w < GREEDY_MAX_MERGE && mask[v * dim_u + u + w] == block_type) {
                 w++;
             }
 
             /* Compute height: extend down while all columns have same block type */
             int h = 1;
             bool done = false;
-            while (v + h <= v1 && !done) {
+            while (v + h <= v1 && h < GREEDY_MAX_MERGE && !done) {
                 for (int k = 0; k < w; k++) {
                     if (mask[(v + h) * dim_u + u + k] != block_type) {
                         done = true;
@@ -313,7 +313,9 @@ void greedy_mesh_build_into_faces(GreedyMesh *mesh, int cx, int cy, int cz, int 
  * entire 64x32x64 world, which was the dominant cost in greedy mode. */
 void greedy_mesh_build_into(GreedyMesh *mesh, int cx, int cy, int cz, int dist)
 {
+    mesh->count = 0;  /* write buffer holds the previous mesh after a swap */
     greedy_mesh_build_into_faces(mesh, cx, cy, cz, dist, 0, 6);
+    if (mesh->count > mesh->capacity) mesh->count = mesh->capacity;
 }
 
 /* Comparator for sorting indices by precomputed keys in internal SRAM.
@@ -423,6 +425,24 @@ void greedy_mesh_resort_for_camera(GreedyMesh *mesh, float cx, float cy, float c
     }
 }
 
+#ifndef FAR_CLIP
+#define FAR_CLIP 100.0f
+#endif
+
+static bool frustum_cull_poly(const float v[][3], int n)
+{
+    float hx = (float)SCR_W / (2.0f * FOV);
+    float hy = (float)SCR_H / (2.0f * FOV);
+    int f = 0, l = 0, r = 0, b = 0, t = 0;
+    for (int i = 0; i < n; i++) {
+        float x = v[i][0], y = v[i][1], z = v[i][2];
+        f += z > FAR_CLIP;
+        l += x < -z * hx;  r += x > z * hx;
+        b += y < -z * hy;  t += y > z * hy;
+    }
+    return f == n || l == n || r == n || b == n || t == n;
+}
+
 /* Draw a single greedy quad (similar to draw_voxel_face but for merged quads) */
 static void draw_greedy_quad(const GreedyQuad *quad)
 {
@@ -507,21 +527,25 @@ static void draw_greedy_quad(const GreedyQuad *quad)
                               &viewV[i][0], &viewV[i][1], &viewV[i][2]);
     }
 
-    if (frustum_cull(viewV)) {
-        return;
-    }
-
-    /* Clip against near plane */
+    /* Clip against near plane first, then cull the clipped polygon: the side
+     * plane tests are only valid for vertices in front of the camera. */
     float clipped[5][3];
     int n = clip_near(viewV, 4, clipped);
     if (n < 3) return;
+    if (frustum_cull_poly(clipped, n)) return;
 
     /* Project to screen */
     int px[5], py[5];
     for (int i = 0; i < n; i++) {
         float s = FOV / clipped[i][2];
-        px[i] = (int)(SCR_W / 2 + clipped[i][0] * s);
-        py[i] = (int)(SCR_H / 2 - clipped[i][1] * s);
+        float fx = SCR_W / 2 + clipped[i][0] * s;
+        float fy = SCR_H / 2 - clipped[i][1] * s;
+        if (fx >  8192.0f) fx =  8192.0f;
+        if (fx < -8192.0f) fx = -8192.0f;
+        if (fy >  8192.0f) fy =  8192.0f;
+        if (fy < -8192.0f) fy = -8192.0f;
+        px[i] = (int)fx;
+        py[i] = (int)fy;
     }
 
     /* Fan triangulate and outline */
@@ -529,7 +553,10 @@ static void draw_greedy_quad(const GreedyQuad *quad)
         fill_triangle_fb(px[0], py[0], px[i], py[i], px[i+1], py[i+1], shadedColor);
     }
     for (int i = 0; i < n; i++) {
-        draw_outline(px[i], py[i], px[(i+1)%n], py[(i+1)%n]);
+        int j = (i + 1) % n;
+        /* Edge created by near-plane clipping is not a real quad edge. */
+        if (clipped[i][2] <= NEAR_CLIP + 1e-4f && clipped[j][2] <= NEAR_CLIP + 1e-4f) continue;
+        draw_outline(px[i], py[i], px[j], py[j]);
     }
 }
 

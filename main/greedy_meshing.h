@@ -21,6 +21,12 @@
  * but with terrain variation and multiple materials, allow generous headroom. */
 #define MAX_GREEDY_QUADS 8192
 
+/* Max merged quad extent (voxels) along each axis. Painter's sort by quad
+ * centre is only reliable when quads are small relative to their spacing. */
+#ifndef GREEDY_MAX_MERGE
+#define GREEDY_MAX_MERGE 4
+#endif
+
 /* Face directions (matching FACE_DIR in world.h) */
 #define FACE_RIGHT  0  /* +X */
 #define FACE_LEFT   1  /* -X */

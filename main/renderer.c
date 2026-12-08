@@ -29,6 +29,21 @@ static RenderMode s_render_mode = RENDER_MODE_LEGACY;
 /* Greedy mesh dirty flag (set by block placement/destruction) */
 static bool s_greedy_mesh_dirty = true;
 
+/* Camera cell the current write/read mesh was built around, and how far (in
+ * blocks) the camera may drift before a rebuild. The mesh is built with
+ * GREEDY_MESH_MARGIN extra blocks so drift never exposes the box edge. */
+#define GREEDY_REBUILD_MOVE 3
+#define GREEDY_MESH_MARGIN  4
+static int s_mesh_cx = -9999, s_mesh_cy = -9999, s_mesh_cz = -9999;
+
+static bool mesh_needs_move_rebuild(void)
+{
+    int cx = (int)floorf(cam.x), cy = (int)floorf(cam.y), cz = (int)floorf(cam.z);
+    return abs(cx - s_mesh_cx) >= GREEDY_REBUILD_MOVE ||
+           abs(cy - s_mesh_cy) >= GREEDY_REBUILD_MOVE ||
+           abs(cz - s_mesh_cz) >= GREEDY_REBUILD_MOVE;
+}
+
 /* Number of times the mesh has been marked dirty (for stats) */
 static int s_mesh_dirty_count = 0;
 
@@ -148,9 +163,9 @@ void fill_triangle_fb_range(int x0, int y0, int x1, int y1, int x2, int y2,
 
     for (int y = minY; y <= maxY; y++) {
         for (int x = minX; x <= maxX; x++) {
-            float w0 = (float)((x1 - x0) * (y - y0) - (y1 - y0) * (x - x0));
-            float w1 = (float)((x2 - x1) * (y - y1) - (y2 - y1) * (x - x1));
-            float w2 = (float)((x0 - x2) * (y - y2) - (y0 - y2) * (x - x2));
+            float w0 = (float)(x1 - x0) * (float)(y - y0) - (float)(y1 - y0) * (float)(x - x0);
+            float w1 = (float)(x2 - x1) * (float)(y - y1) - (float)(y2 - y1) * (float)(x - x1);
+            float w2 = (float)(x0 - x2) * (float)(y - y2) - (float)(y0 - y2) * (float)(x - x2);
             bool inside = (w0 >= 0 && w1 >= 0 && w2 >= 0) ||
                           (w0 <= 0 && w1 <= 0 && w2 <= 0);
             if (inside) {
@@ -477,7 +492,8 @@ void renderer_worker_task(void *arg)
         /* -------- Async mesh build on Core 1 (pipelined for next frame) -------- */
         /* After rendering, if the mesh is dirty, build into the write buffer.
          * This overlaps with Core 0's next frame render and DMA flush. */
-        if (s_render_mode == RENDER_MODE_GREEDY && s_greedy_mesh_dirty) {
+        if (s_render_mode == RENDER_MODE_GREEDY &&
+            (s_greedy_mesh_dirty || mesh_needs_move_rebuild())) {
             renderer_mesh_build_async();
         }
     }
@@ -927,13 +943,18 @@ void renderer_mesh_build_async(void)
 
     /* Build all 6 faces into the write buffer for the next frame.
      * Cap meshing to the camera render-distance neighbourhood. */
-    int cx = (int)roundf(cam.x);
-    int cy = (int)roundf(cam.y);
-    int cz = (int)roundf(cam.z);
+    int cx = (int)floorf(cam.x);
+    int cy = (int)floorf(cam.y);
+    int cz = (int)floorf(cam.z);
 
-    greedy_mesh_build_into(&s_greedy_mesh_write, cx, cy, cz, RENDER_DIST);
-
+    /* Clear dirty BEFORE building: an edit made during the build re-sets it
+     * and triggers another build instead of being lost. */
     s_greedy_mesh_dirty = false;
+    s_mesh_cx = cx; s_mesh_cy = cy; s_mesh_cz = cz;
+
+    greedy_mesh_build_into(&s_greedy_mesh_write, cx, cy, cz,
+                           RENDER_DIST + GREEDY_MESH_MARGIN);
+
     s_mesh_dirty_count++;
 
     int64_t build_end = esp_timer_get_time();
