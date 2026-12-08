@@ -40,8 +40,8 @@ static const char *TAG = "app_main";
 
 /* Nominal frame delay (~60 FPS target, not guaranteed; actual FPS depends on
  * render cost and ESP-IDF scheduling). Yields to FreeRTOS so the task
- * watchdog is fed. */
-#define FRAME_DELAY_MS 16
+ * watchdog is fed. Set to 0 to run as fast as possible (limited by SPI/render). */
+#define FRAME_DELAY_MS 0
 
 void app_main(void)
 {
