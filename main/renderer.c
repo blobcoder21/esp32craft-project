@@ -172,6 +172,19 @@ void fill_triangle_fb_range(int x0, int y0, int x1, int y1, int x2, int y2,
     uint16_t swapped = SWAP16(color);
     size_t row_stride = (size_t)SCR_W;
 
+    /* Precompute edge deltas (constant for the whole triangle). */
+    const float dx0 = (float)(x1 - x0);
+    const float dy0 = (float)(y1 - y0);
+    const float dx1 = (float)(x2 - x1);
+    const float dy1 = (float)(y2 - y1);
+    const float dx2 = (float)(x0 - x2);
+    const float dy2 = (float)(y0 - y2);
+
+    /* Edge values at the top-left corner (minX, minY). */
+    const float w0_tl = dx0 * (float)(minY - y0) - dy0 * (float)(minX - x0);
+    const float w1_tl = dx1 * (float)(minY - y1) - dy1 * (float)(minX - x1);
+    const float w2_tl = dx2 * (float)(minY - y2) - dy2 * (float)(minX - x2);
+
     /* Precompute inverse depths for perspective-correct interpolation.
      * 1/z is linear in screen space; z is not. When z-buffer is enabled,
      * store (0xFFFF - inv_z * SCALE) so clear value 0xFFFF = farthest. */
@@ -181,22 +194,96 @@ void fill_triangle_fb_range(int x0, int y0, int x1, int y1, int x2, int y2,
     float inv_z2 = use_zbuf ? 1.0f / z2 : 0.0f;
     const float ZBUF_SCALE = 3276.0f;  /* inv_z ~0.01..20.0 -> 32..65520 */
 
+    float w0_row = w0_tl;
+    float w1_row = w1_tl;
+    float w2_row = w2_tl;
+
+    /* Pre-build 16-byte aligned color buffer for SIMD stores:
+     * 8 x uint16_t of the same color, for ee.vst.128.ip. */
+    static uint16_t __attribute__((aligned(16))) s_simd_color[8];
+    for (int i = 0; i < 8; i++) {
+        s_simd_color[i] = swapped;
+    }
+
     for (int y = minY; y <= maxY; y++) {
-        for (int x = minX; x <= maxX; x++) {
-            float w0 = (float)(x1 - x0) * (float)(y - y0) - (float)(y1 - y0) * (float)(x - x0);
-            float w1 = (float)(x2 - x1) * (float)(y - y1) - (float)(y2 - y1) * (float)(x - x1);
-            float w2 = (float)(x0 - x2) * (float)(y - y2) - (float)(y0 - y2) * (float)(x - x2);
-            bool inside = (w0 >= 0 && w1 >= 0 && w2 >= 0) ||
-                          (w0 <= 0 && w1 <= 0 && w2 <= 0);
+        float w0 = w0_row;
+        float w1 = w1_row;
+        float w2 = w2_row;
+
+        int x = minX;
+
+        /* ---- Scalar path: advance to 8-pixel aligned boundary ----
+         * SIMD stores require 16-byte alignment (x % 8 == 0 for uint16_t). */
+        int align_x = (x + 7) & ~7;
+        while (x < align_x && x <= maxX) {
+            bool inside = (w0 >= 0.0f && w1 >= 0.0f && w2 >= 0.0f) ||
+                          (w0 <= 0.0f && w1 <= 0.0f && w2 <= 0.0f);
+            if (inside) {
+                g_fb[(size_t)y * row_stride + (size_t)x] = swapped;
+            }
+            w0 -= dy0;
+            w1 -= dy1;
+            w2 -= dy2;
+            x++;
+        }
+
+        /* ---- SIMD path: 8 pixels at a time via Xtensa PIE 128-bit store ----
+         * PIE (Processor Instruction Extensions) on ESP32-S3 provides
+         * ee.vst.128.ip q, addr, 16 — stores 16 bytes (8 uint16_t pixels)
+         * in one instruction. PIE is integer-only, so edge tests stay
+         * scalar float; SIMD only accelerates the pixel write. */
+        if (!use_zbuf) {
+            while (x + 7 <= maxX) {
+                /* Check all 8 pixels are inside the triangle. */
+                float tw0 = w0, tw1 = w1, tw2 = w2;
+                bool all_inside = true;
+                for (int k = 0; k < 8; k++) {
+                    bool in = (tw0 >= 0.0f && tw1 >= 0.0f && tw2 >= 0.0f) ||
+                              (tw0 <= 0.0f && tw1 <= 0.0f && tw2 <= 0.0f);
+                    if (!in) { all_inside = false; break; }
+                    tw0 -= dy0;
+                    tw1 -= dy1;
+                    tw2 -= dy2;
+                }
+
+                uintptr_t fb_addr = (uintptr_t)&g_fb[(size_t)y * row_stride + (size_t)x];
+                if (all_inside && (fb_addr & 15) == 0) {
+                    /* All 8 inside + 16-byte aligned: single 128-bit store. */
+                    __asm__ volatile (
+                        "ee.vld.128.ip q0, %0, 16\n"
+                        "ee.vst.128.ip q0, %1, 16\n"
+                        : /* no outputs */
+                        : "r"(s_simd_color), "r"(fb_addr)
+                        : "memory"
+                    );
+                    w0 = tw0;
+                    w1 = tw1;
+                    w2 = tw2;
+                    x += 8;
+                    continue;
+                }
+
+                /* Scalar fallback for this pixel. */
+                bool inside = (w0 >= 0.0f && w1 >= 0.0f && w2 >= 0.0f) ||
+                              (w0 <= 0.0f && w1 <= 0.0f && w2 <= 0.0f);
+                if (inside) {
+                    g_fb[(size_t)y * row_stride + (size_t)x] = swapped;
+                }
+                w0 -= dy0;
+                w1 -= dy1;
+                w2 -= dy2;
+                x++;
+            }
+        }
+
+        /* ---- Remaining scalar pixels ----
+         * Also used when z-buffer is enabled (per-pixel depth test). */
+        while (x <= maxX) {
+            bool inside = (w0 >= 0.0f && w1 >= 0.0f && w2 >= 0.0f) ||
+                          (w0 <= 0.0f && w1 <= 0.0f && w2 <= 0.0f);
             if (inside) {
                 size_t idx = (size_t)y * row_stride + (size_t)x;
                 if (use_zbuf) {
-                    /* Perspective-correct depth interpolation: divide by the
-                     * barycentric weight sum (2x triangle area, constant per
-                     * triangle). Without this, large merged quads get
-                     * systematically smaller inv_z than small faces, making
-                     * them appear artificially nearer and causing depth
-                     * artifacts exactly like a race condition. */
                     float w_sum = w0 + w1 + w2;
                     float inv_z = (w0 * inv_z0 + w1 * inv_z1 + w2 * inv_z2) / w_sum;
                     uint16_t zbuf_val = (uint16_t)(0xFFFF - inv_z * ZBUF_SCALE);
@@ -208,7 +295,16 @@ void fill_triangle_fb_range(int x0, int y0, int x1, int y1, int x2, int y2,
                     g_fb[idx] = swapped;
                 }
             }
+            w0 -= dy0;
+            w1 -= dy1;
+            w2 -= dy2;
+            x++;
         }
+
+        /* Moving down by 1 row adds dx. */
+        w0_row += dx0;
+        w1_row += dx1;
+        w2_row += dx2;
     }
 }
 
