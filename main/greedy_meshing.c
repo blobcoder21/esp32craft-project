@@ -354,11 +354,13 @@ void greedy_mesh_resort_for_camera(GreedyMesh *mesh, float cx, float cy, float c
 
     /* Static buffers in internal SRAM (not PSRAM).
      * MAX_GREEDY_QUADS = 8192, so:
-     * - indices: 8192 * 2 = 16 KB
-     * - keys:    8192 * 4 = 32 KB
-     * Total: 48 KB internal SRAM — fits in ESP32-S3's 512 KB internal SRAM. */
+     * - indices:      8192 * 2 = 16 KB
+     * - keys:         8192 * 4 = 32 KB
+     * - inv_indices:  8192 * 2 = 16 KB
+     * Total: 64 KB internal SRAM — fits in ESP32-S3's 512 KB internal SRAM. */
     static uint16_t indices[MAX_GREEDY_QUADS];
     static float keys[MAX_GREEDY_QUADS];
+    static uint16_t inv_indices[MAX_GREEDY_QUADS];
 
     /* 1. Compute dist_sq for each quad and store in internal SRAM keys.
      * Also fill indices array with 0..count-1. */
@@ -399,16 +401,24 @@ void greedy_mesh_resort_for_camera(GreedyMesh *mesh, float cx, float cy, float c
     g_sort_quads = NULL;
 
     /* 3. Reorder quads in PSRAM according to sorted indices.
-     * Cycle-following permutation: each element moves to its sorted position. */
+     * Cycle-following permutation: each element moves to its sorted position.
+     *
+     * After qsort, indices[i] = original index of element at sorted position i
+     * (a "source permutation"). The cycle-following algorithm needs a
+     * "destination permutation" where inv_indices[original_index] = sorted_position.
+     * Compute the inverse permutation first, then apply it. */
     GreedyQuad temp;
     for (int i = 0; i < count; i++) {
-        while (indices[i] != (uint16_t)i) {
-            uint16_t target = indices[i];
+        inv_indices[indices[i]] = (uint16_t)i;
+    }
+    for (int i = 0; i < count; i++) {
+        while (inv_indices[i] != (uint16_t)i) {
+            uint16_t target = inv_indices[i];
             temp = quads[i];
             quads[i] = quads[target];
             quads[target] = temp;
-            indices[i] = indices[target];
-            indices[target] = (uint16_t)target;
+            inv_indices[i] = inv_indices[target];
+            inv_indices[target] = (uint16_t)target;
         }
     }
 }

@@ -173,13 +173,44 @@ Metrics available:
 - `quads` - Greedy mesh quad count
 - `mesh_build_us` - Greedy mesh build time (async, Core 1)
 
+## Post-Phase 4 Fix: Depth/Clipping Bug in GREEDY Sort (EXP-012)
+
+**Issue**: After Phase 4 commit (d6a9e6d), GREEDY mode had depth/clipping errors — meshes rendering over each other incorrectly. The painter's algorithm far-to-near sort was broken.
+
+**Root Cause**: In `greedy_mesh_resort_for_camera()`, the qsort produces a "source permutation" (`indices[i]` = original index at sorted position `i`), but the cycle-following permutation expected a "destination permutation" (`indices[i]` = destination of element `i`). These are inverses — wrong order applied.
+
+**Fix**: Compute inverse permutation in `inv_indices` before cycle-following (+16 KB SRAM, total 64 KB).
+
+**Validation**: 120s stability test EXP-20261208-081255 — **zero crashes**, correct depth sorting, stable ~15.8 FPS GREEDY.
+
+### Post-Fix Result (EXP-012)
+
+| Metric | LEGACY | GREEDY |
+|---|---:|---:|
+| FPS | **~18.5** | **~15.8** |
+| Frame time | **~53.9 ms** | **~62.9 ms** |
+| Core 0 raster | ~35.1 ms | ~45.1 ms |
+| Wait Core 1 | ~17.8 ms | ~27.1 ms |
+| Mesh build (pipelined) | N/A | ~33.7 ms |
+| Quads / Faces | ~280 | ~495 |
+
+*Different camera position vs Phase 4 baseline — more geometry (495 vs 391 quads). Key validation: **visual correctness restored, zero crashes**.
+
+## Git State (Post-Fix)
+
+- **HEAD commit**: `2f3a3e8` (docs: Update overnight docs with EXP-010/011)
+- **Working tree**: Modified `main/greedy_meshing.c` (depth sort fix)
+- **Next commit**: Fix depth/clipping bug in greedy mesh sort (EXP-012)
+
 ## Next Immediate Action
 
 1. ✅ **Phase 4 committed** (d6a9e6d / 2f3a3e8)
 2. ✅ **Extended 120s stability benchmark passed** (EXP-20261208-031304)
-3. **Proceed to Phase 5**: Core 0 rasterisation micro-optimisations
+3. ✅ **Depth/clipping bug fixed** (EXP-012, EXP-20261208-081255 — 120s each mode, zero crashes)
+4. **Commit the fix** (greedy_meshing.c permutation logic)
+5. **Proceed to Phase 5**: Core 0 rasterisation micro-optimisations
    - Early exit for off-screen triangles
    - Tighter bounding box computation
    - Frustum culling before rasterisation
    - Consider 32-bit fixed-point barycentric (reference config exists)
-4. Or investigate faster mesh build: spatial partitioning, dirty-chunk tracking, 32-bit fixed-point sort keys
+6. Or investigate faster mesh build: spatial partitioning, dirty-chunk tracking, 32-bit fixed-point sort keys
