@@ -47,8 +47,10 @@ static bool mesh_needs_move_rebuild(void)
 /* Number of times the mesh has been marked dirty (for stats) */
 static int s_mesh_dirty_count = 0;
 
-/* Framebuffer and z-buffer pointers (PSRAM) */
-uint16_t *g_fb = NULL;
+/* Framebuffer and z-buffer pointers (PSRAM).
+ * g_fb is thread-local (__thread) so Core 0 and Core 1 can each call
+ * display_fb_get() without a data race on the shared global. */
+__thread uint16_t *g_fb = NULL;
 static uint16_t *s_zbuf = NULL;   /* kept for display driver; unused: painter's algorithm */
 
 /* Z-buffer depth testing enabled flag (toggled via 'z' keybind).
@@ -189,8 +191,14 @@ void fill_triangle_fb_range(int x0, int y0, int x1, int y1, int x2, int y2,
             if (inside) {
                 size_t idx = (size_t)y * row_stride + (size_t)x;
                 if (use_zbuf) {
-                    /* Perspective-correct depth interpolation and z-test */
-                    float inv_z = w0 * inv_z0 + w1 * inv_z1 + w2 * inv_z2;
+                    /* Perspective-correct depth interpolation: divide by the
+                     * barycentric weight sum (2x triangle area, constant per
+                     * triangle). Without this, large merged quads get
+                     * systematically smaller inv_z than small faces, making
+                     * them appear artificially nearer and causing depth
+                     * artifacts exactly like a race condition. */
+                    float w_sum = w0 + w1 + w2;
+                    float inv_z = (w0 * inv_z0 + w1 * inv_z1 + w2 * inv_z2) / w_sum;
                     uint16_t zbuf_val = (uint16_t)(0xFFFF - inv_z * ZBUF_SCALE);
                     if (zbuf_val < s_zbuf[idx]) {
                         s_zbuf[idx] = zbuf_val;

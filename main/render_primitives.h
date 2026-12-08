@@ -14,8 +14,10 @@ extern uint16_t g_lcd_height;
 #define FOV          128.0f
 #define NEAR_CLIP    0.05f
 
-/* Framebuffer pointer (PSRAM) */
-extern uint16_t *g_fb;
+/* Framebuffer pointer (PSRAM) - thread-local so both cores can
+ * independently call display_fb_get() without a data race on the shared
+ * global. Both cores see the same s_fb_back value during rendering. */
+extern __thread uint16_t *g_fb;
 
 /* Swap bytes for RGB565 */
 uint16_t SWAP16(uint16_t c);
