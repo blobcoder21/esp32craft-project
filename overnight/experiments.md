@@ -116,7 +116,7 @@ The `int64_t` edge function arithmetic is **slower** than hardware-accelerated `
 
 **Coordinate Range**: Screen 320×240. Clamped coordinates fit in 32-bit signed:
 - A = ya-yb: ±240
-- B = xb-xa: ±320  
+- B = xb-xa: ±320 
 - C = xa*yb - xb*ya: ≤ 76,800
 - E = A*x + B*y + C: ≤ ~230,000 (well within int32_t range)
 
@@ -137,7 +137,7 @@ The `int64_t` edge function arithmetic is **slower** than hardware-accelerated `
 **Baseline**: EXP-002 (int64_t edge functions) — regressed performance.
 **Changes**: Reverted `fill_triangle_fb_range()` to float barycentric; kept `CONFIG_RENDER_RASTER_REFERENCE` in config.h for future 32-bit fixed-point attempt.
 **Files**: `main/renderer.c`
-**Git**: Working tree (to be committed)
+**Git**: Working tree (committed as d496ba9)
 **Build**: Success
 **Hardware Test**: **COMPLETE** — Session EXP-20261208-015504
 
@@ -174,3 +174,50 @@ The `int64_t` edge function arithmetic is **slower** than hardware-accelerated `
 **Next Action**: 
 1. Commit revert (keep CONFIG_RENDER_RASTER_REFERENCE in config.h)
 2. Proceed to Phase 3: Mesher architecture optimisation
+
+---
+
+## Experiment 4: Phase 3 Baseline with Corrected Mode Labels
+
+**ID**: EXP-004
+**Date**: 2026-12-08
+**Hypothesis**: Fixed automonitor.py mode detection (send `m` once to establish ground truth, then track toggles explicitly) produces reliable LEGACY/GREEDY labels.
+**Baseline**: EXP-003 revert confirmed; need clean baseline for Phase 3.
+**Changes**: 
+- Rewrote `automonitor.py` mode detection: `establish_mode()` sends one `m` toggle, detects resulting mode from firmware "Render mode: X" message, then `ensure_mode()` tracks state explicitly
+- Verified on hardware
+**Files**: `automonitor.py`
+**Git**: Working tree (to be committed)
+**Build**: N/A (tool only)
+**Hardware Test**: **COMPLETE** — Session EXP-20261208-020735
+
+### Measured Performance (Corrected labels)
+
+| Metric | LEGACY | GREEDY |
+|---|---:|---:|
+| FPS | ~16.7 | ~16.6 |
+| Frame time | ~53.3 ms | ~59.5 ms |
+| Clear | ~9.28 ms | ~9.41 ms |
+| Build+sort | ~9.61 ms | ~9.60 ms |
+| Core 0 raster | **~21.9 ms** | **~23.4 ms** |
+| Wait for Core 1 | **~11.7 ms** | **~16.3 ms** |
+| **Total raster (core0 + wait)** | **~33.6 ms** | **~39.7 ms** |
+| Flush call | ~0.74 ms | ~0.74 ms |
+| Quads / Faces | 260 faces | 533 quads |
+| Mesh build (async) | N/A | ~30 ms |
+
+**Mode Detection**: Verified correct — LEGACY capture shows legacy face count (~260) and zero mesh build time; GREEDY capture shows greedy quad count (533) and ~30ms async mesh build.
+
+**Analysis — Top Bottlenecks**:
+1. **Core 0 raster**: 21.9ms (LEGACY) / 23.4ms (GREEDY) — dominant cost
+2. **Wait for Core 1**: 11.7ms / 16.3ms — load imbalance (Core 1 does mesh build + sort)
+3. **Mesh build (async)**: ~30ms on Core 1 — but mostly hidden by wait time
+4. **Clear**: ~9.3ms — significant
+
+**Conclusion**: Baseline established with reliable labels. Rasterization remains the #1 bottleneck (33-40ms total per frame). Phase 3 will target mesher architecture to reduce wait time and build time.
+
+**Next Action**: Phase 3 — Mesher optimisation:
+- Mask clearing: nested loops → `memset` for contiguous spans
+- Slice bounds: verify camera bounds passed to all slice loops
+- PSRAM `qsort` overhead: consider compact sorting-key array (uint32_t key + index)
+- Async build time: `meshBuildUs` currently ~30 ms on Core 1

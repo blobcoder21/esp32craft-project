@@ -221,11 +221,8 @@ class ESP32Monitor:
         return False
     
     def get_current_mode(self, timeout: float = 3.0) -> Optional[str]:
-        """Query current render mode by sending a harmless command and reading status.
-        Note: 'm' toggles, so we can't query without changing state.
-        Instead, we rely on firmware's periodic status or initial boot message."""
-        # Firmware prints mode on startup and on toggle. 
-        # We'll capture from initial output or last known toggle.
+        """Query current render mode from firmware output.
+        Firmware prints "Render mode: LEGACY|GREEDY" at boot and on 'm' toggle."""
         start = time.time()
         while time.time() - start < timeout and not self._shutdown:
             lines = self.read_available()
@@ -238,19 +235,41 @@ class ESP32Monitor:
             time.sleep(0.05)
         return None
     
-    def ensure_mode(self, target_mode: str) -> bool:
-        """Ensure we're in the target mode. Since 'm' toggles, we may need to send it 0 or 1 times."""
-        current = self.get_current_mode(timeout=2.0)
-        if current == target_mode:
-            print(f"Already in {target_mode} mode")
+    def establish_mode(self, target_mode: str) -> Optional[str]:
+        """Establish current mode by toggling until we get confirmation.
+        Since 'm' toggles and prints 'Render mode: X', we send 'm' and 
+        detect which mode we land in. Returns the confirmed mode."""
+        print(f"Establishing mode (target: {target_mode})...")
+        
+        # Send 'm' and wait for mode confirmation
+        self.send_command("m", "Toggle to detect current mode")
+        
+        start = time.time()
+        while time.time() - start < 5.0 and not self._shutdown:
+            lines = self.read_available()
+            for line in lines:
+                print(line, end="", flush=True)
+                if "Render mode: LEGACY" in line:
+                    print("Detected mode after toggle: LEGACY")
+                    return "LEGACY"
+                if "Render mode: GREEDY" in line:
+                    print("Detected mode after toggle: GREEDY")
+                    return "GREEDY"
+            time.sleep(0.05)
+        return None
+    
+    def ensure_mode(self, target_mode: str, current_mode: Optional[str] = None) -> bool:
+        """Ensure we're in the target mode by toggling from a known state.
+        Args:
+            target_mode: "LEGACY" or "GREEDY"
+            current_mode: Known current mode (from establish_mode or previous toggle).
+        """
+        if current_mode == target_mode:
+            print(f"Already in {target_mode} mode (tracked)")
             return True
         
-        if current is None:
-            print("Could not determine current mode, attempting toggle...")
-        else:
-            print(f"Current mode: {current}, target: {target_mode}")
-        
-        # Toggle once
+        # Need to toggle
+        print(f"Current mode: {current_mode}, target: {target_mode} -> toggling")
         self.send_command("m", f"Toggle to {target_mode}")
         return self.wait_for_mode_confirmation(target_mode)
     
@@ -306,16 +325,26 @@ class ESP32Monitor:
         results = {"session_id": self.session_id, "captures": []}
         
         try:
-            # Wait for initial boot messages
+            # Wait for firmware to settle after connection
             print("Waiting for firmware boot...")
             time.sleep(2)
             self.read_available()  # Drain initial output
             
-            # ── LEGACY Baseline ─────────────────────────────────────────
-            print("\n--- Ensuring LEGACY mode ---")
-            if not self.ensure_mode("LEGACY"):
-                print("WARNING: Could not confirm LEGACY mode, proceeding anyway")
+            # Establish ground truth by toggling once and detecting result
+            current_mode = self.establish_mode("LEGACY")
+            if current_mode is None:
+                print("ERROR: Could not establish mode")
+                return {"error": "Mode detection failed"}
             
+            # If we got GREEDY but want LEGACY, toggle again
+            if current_mode == "GREEDY":
+                print("Got GREEDY, toggling to LEGACY...")
+                if not self.ensure_mode("LEGACY", current_mode):
+                    print("WARNING: Could not confirm LEGACY mode, proceeding anyway")
+                current_mode = "LEGACY"
+            
+            # ── LEGACY Baseline ─────────────────────────────────────────
+            print("\n--- Capturing LEGACY baseline ---")
             legacy_result = self.capture_session(capture_seconds, "LEGACY")
             results["captures"].append({"mode": "LEGACY", **legacy_result})
             
@@ -324,8 +353,9 @@ class ESP32Monitor:
             
             # ── GREEDY Comparison ──────────────────────────────────────
             print("\n--- Switching to GREEDY mode ---")
-            if not self.ensure_mode("GREEDY"):
+            if not self.ensure_mode("GREEDY", current_mode):
                 print("WARNING: Could not confirm GREEDY mode, proceeding anyway")
+            current_mode = "GREEDY"
             
             greedy_result = self.capture_session(capture_seconds, "GREEDY")
             results["captures"].append({"mode": "GREEDY", **greedy_result})

@@ -22,19 +22,30 @@
 - Capped meshing to RENDER_DIST=10 blocks around camera
 - Result: 4116→377 quads, 313→36 ms build time
 
-## Pending Changes (uncommitted, working tree) — **REVERTED & COMMITTED**
+## Pending Changes (uncommitted, working tree)
 
-### Step 2: Incremental Integer Edge-Function Rasteriser — **REVERTED**
-- `CONFIG_RENDER_RASTER_REFERENCE` retained in `main/config.h` for future 32-bit fixed-point
-- `main/renderer.c`: reverted to float barycentric (single implementation, no #if guards)
-- **Hardware verified**: EXP-003 confirms baseline restored (LEGACY ~32ms, GREEDY ~31ms core0 raster)
-- **Git**: Revert committed at `HEAD~0` (this session)
+### automonitor.py: Reliable mode detection (to be committed)
+- `establish_mode()`: sends one `m` toggle, detects firmware "Render mode: X" response
+- `ensure_mode()`: tracks state explicitly from known starting mode
+- **Hardware verified**: EXP-004 — labels now match data (LEGACY=legacy face count, GREEDY=greedy quads)
 
 ## Hardware Status
 
 - ESP32-S3 N16R8 connected at `/dev/ttyACM0`
 - USB-CDC (Serial/JTAG) for command/console
 - Build ready to flash
+
+## Phase 3 Baseline (EXP-004, corrected labels)
+
+| Metric | LEGACY | GREEDY |
+|---|---:|---:|
+| FPS | ~16.7 | ~16.6 |
+| Frame time | ~53.3 ms | ~59.5 ms |
+| Core 0 raster | ~21.9 ms | ~23.4 ms |
+| Wait for Core 1 | ~11.7 ms | ~16.3 ms |
+| **Total raster (core0 + wait)** | **~33.6 ms** | **~39.7 ms** |
+| Mesh build (async) | N/A | ~30 ms |
+| Quads / Faces | 260 | 533 |
 
 ## Firmware Command Interface (verified from input.c)
 
