@@ -24,10 +24,12 @@
 
 ## Pending Changes (uncommitted, working tree)
 
-### Phase 3a: Mask clearing memset optimisation (main/greedy_meshing.c:224-229)
-- Replaced nested loop zeroing with per-row `memset(&mask[...], 0, w)`
-- **Hardware verified**: EXP-005 — LEGACY +19% FPS (16.7→19.9), core0 raster -15%, wait -26%
-- GREEDY stable (limited by async mesh build bottleneck)
+### Phase 3b: qsort index sort optimisation (main/greedy_meshing.c: greedy_mesh_resort_for_camera)
+- Precompute dist_sq into float keys[8192] in internal SRAM
+- Sort uint16_t indices[8192] with standard qsort (comparator reads keys from SRAM)
+- Apply cycle-following permutation to reorder GreedyQuad structs in PSRAM
+- **Hardware verified**: EXP-007 — LEGACY +48% FPS (19.9→29.5), core0 raster -47%, render -36%
+- GREEDY +20% FPS (16.6→20.0), core0 raster -21%, render -17%
 - **Git**: To be committed
 
 ## Hardware Status
@@ -57,6 +59,23 @@
 | Core 0 raster | **~18.7 ms** (-15%) | ~22.3 ms (-5%) |
 | Wait for Core 1 | **~8.7 ms** (-26%) | ~16.2 ms |
 | **Total render** | **~36.4 ms** (-16%) | ~47.8 ms (-3%) |
+
+## Phase 3b Result (EXP-007, qsort index sort)
+
+| Metric | LEGACY | GREEDY |
+|---|---:|---:|
+| FPS | **~29.5** (+48% vs 3a, +77% vs baseline) | **~20.0** (+20% vs 3a, +20% vs baseline) |
+| Frame time | **~33.3 ms** (-29% vs 3a) | **~49.8 ms** (-14% vs 3a) |
+| Core 0 raster | **~9.9 ms** (-47% vs 3a) | **~17.6 ms** (-21% vs 3a) |
+| Build+sort | **~4.85 ms** (-46% vs 3a) | **~4.85 ms** (-48% vs 3a) |
+| Wait Core 1 | ~8.6 ms | ~17.2 ms |
+| **Total render** | **~23.3 ms** (-36% vs 3a) | **~39.7 ms** (-17% vs 3a) |
+
+**Cumulative Phase 3 (baseline → 3a → 3b):**
+- LEGACY FPS: 16.7 → 19.9 → **29.5** (**+77% total**)
+- GREEDY FPS: 16.6 → 16.6 → **20.0** (**+20% total**)
+- LEGACY core0 raster: 21.9 → 18.7 → **9.9 ms** (**-55% total**)
+- GREEDY core0 raster: 23.4 → 22.3 → **17.6 ms** (**-25% total**)
 
 ## Firmware Command Interface (verified from input.c)
 

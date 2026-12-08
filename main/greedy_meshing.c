@@ -75,16 +75,6 @@ bool greedy_face_exposed(uint8_t self, uint8_t neighbor)
     return neighbor != self;  /* Only merge same block type */
 }
 
-/* Comparison function for qsort (back-to-front for painter's algorithm) */
-static int greedy_quad_compare(const void *a, const void *b)
-{
-    const GreedyQuad *qa = (const GreedyQuad *)a;
-    const GreedyQuad *qb = (const GreedyQuad *)b;
-    if (qa->dist_sq != qb->dist_sq)
-        return (qa->dist_sq < qb->dist_sq) ? 1 : -1;
-    return (int)qa->face - (int)qb->face;
-}
-
 /* Build mask for a single slice and face direction.
  * Returns true if any faces in this slice.
  * u/v are clamped to [u0,u1] / [v0,v1] so only voxels within the camera
@@ -313,21 +303,54 @@ void greedy_mesh_build_into(GreedyMesh *mesh, int cx, int cy, int cz, int dist)
              mesh->count, (long long)mesh->build_time_us);
 }
 
+/* Comparator for sorting indices by precomputed keys in internal SRAM.
+ * Uses global static pointers set by greedy_mesh_resort_for_camera. */
+static const float *g_sort_keys = NULL;
+static const GreedyQuad *g_sort_quads = NULL;
+
+static int greedy_quad_compare_idx(const void *a, const void *b)
+{
+    uint16_t ia = *(const uint16_t *)a;
+    uint16_t ib = *(const uint16_t *)b;
+    float ka = g_sort_keys[ia];
+    float kb = g_sort_keys[ib];
+    if (ka != kb)
+        return (ka < kb) ? 1 : -1;
+    return (int)g_sort_quads[ia].face - (int)g_sort_quads[ib].face;
+}
+
 /* Recompute every quad's distance from the camera and sort the mesh
  * far-to-near for the painter's algorithm.
  *
  * The generated geometry (position, size, face) is independent of the camera;
  * only the painter order depends on it. This is called by Core 0 once per
  * frame, before either core reads the mesh, so the read buffer is never
- * modified by Core 1 and the sort is never stale as the camera moves. */
+ * modified by Core 1 and the sort is never stale as the camera moves.
+ *
+ * Optimisation: compute dist_sq once, sort indices in internal SRAM using
+ * standard qsort (avoids moving 24-byte structs in PSRAM), then apply
+ * permutation in a single pass. */
 void greedy_mesh_resort_for_camera(GreedyMesh *mesh, float cx, float cy, float cz)
 {
     if (mesh == NULL || mesh->count == 0) {
         return;
     }
 
-    for (int i = 0; i < mesh->count; i++) {
-        GreedyQuad *q = &mesh->quads[i];
+    int count = mesh->count;
+    GreedyQuad *quads = mesh->quads;
+
+    /* Static buffers in internal SRAM (not PSRAM).
+     * MAX_GREEDY_QUADS = 8192, so:
+     * - indices: 8192 * 2 = 16 KB
+     * - keys:    8192 * 4 = 32 KB
+     * Total: 48 KB internal SRAM — fits in ESP32-S3's 512 KB internal SRAM. */
+    static uint16_t indices[MAX_GREEDY_QUADS];
+    static float keys[MAX_GREEDY_QUADS];
+
+    /* 1. Compute dist_sq for each quad and store in internal SRAM keys.
+     * Also fill indices array with 0..count-1. */
+    for (int i = 0; i < count; i++) {
+        GreedyQuad *q = &quads[i];
         const int *normal = FACE_NORMALS[q->face];
         const int u_axis = FACE_U_AXIS[q->face];
         const int v_axis = FACE_V_AXIS[q->face];
@@ -350,12 +373,31 @@ void greedy_mesh_resort_for_camera(GreedyMesh *mesh, float cx, float cy, float c
         float dx = fx - cx;
         float dy = fy - cy;
         float dz = fz - cz;
-        q->dist_sq = dx * dx + dy * dy + dz * dz;
+        keys[i] = dx * dx + dy * dy + dz * dz;
+        indices[i] = (uint16_t)i;
     }
 
-    /* Sort far-to-near; deterministic tie-break on face index avoids flicker
-     * when two quads are equidistant from the camera. */
-    qsort(mesh->quads, mesh->count, sizeof(GreedyQuad), greedy_quad_compare);
+    /* 2. Sort indices in internal SRAM using standard qsort.
+     * Comparator reads keys from internal SRAM, tie-breaks on face from PSRAM. */
+    g_sort_keys = keys;
+    g_sort_quads = quads;
+    qsort(indices, count, sizeof(uint16_t), greedy_quad_compare_idx);
+    g_sort_keys = NULL;
+    g_sort_quads = NULL;
+
+    /* 3. Reorder quads in PSRAM according to sorted indices.
+     * Cycle-following permutation: each element moves to its sorted position. */
+    GreedyQuad temp;
+    for (int i = 0; i < count; i++) {
+        while (indices[i] != (uint16_t)i) {
+            uint16_t target = indices[i];
+            temp = quads[i];
+            quads[i] = quads[target];
+            quads[target] = temp;
+            indices[i] = indices[target];
+            indices[target] = (uint16_t)target;
+        }
+    }
 }
 
 /* Draw a single greedy quad (similar to draw_voxel_face but for merged quads) */

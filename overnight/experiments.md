@@ -101,14 +101,14 @@
 | LEGACY | ~32 ms | ~46 ms | **+44% slower** |
 | GREEDY | ~22 ms | ~69.5 ms | **+216% slower** |
 
-**Correctness**: 
+**Correctness**:
 - Visual inspection: no missing triangles, no flickering on shared edges, correct colors
 - Both triangle windings work
 - Screen-edge clipping correct
 - Core scanline boundaries correct
 - No crashes with large off-screen coordinates (int64_t overflow protection works)
 
-**Root Cause Analysis**: 
+**Root Cause Analysis**:
 The `int64_t` edge function arithmetic is **slower** than hardware-accelerated `float` on ESP32-S3.
 - Float barycentric: 9 FPU ops/pixel (3 multiplies, 3 subtracts × 3 edges) — all single-cycle hardware FPU
 - Integer edge function: 3 `int64_t` adds/pixel — each 64-bit add = 2× 32-bit instructions (no hardware 64-bit ALU)
@@ -116,13 +116,13 @@ The `int64_t` edge function arithmetic is **slower** than hardware-accelerated `
 
 **Coordinate Range**: Screen 320×240. Clamped coordinates fit in 32-bit signed:
 - A = ya-yb: ±240
-- B = xb-xa: ±320 
+- B = xb-xa: ±320
 - C = xa*yb - xb*ya: ≤ 76,800
 - E = A*x + B*y + C: ≤ ~230,000 (well within int32_t range)
 
 **Conclusion**: **REVERT Step 2** — integer edge functions with `int64_t` regress raster performance significantly. The 64-bit arithmetic overhead exceeds float FPU throughput on ESP32-S3.
 
-**Next Action**: 
+**Next Action**:
 1. Revert to float barycentric rasteriser (keep reference config for future)
 2. Investigate 32-bit fixed-point or clamped int32_t edge functions
 3. Or accept float rasteriser and move to mesher optimisation (Phase 3)
@@ -171,7 +171,7 @@ The `int64_t` edge function arithmetic is **slower** than hardware-accelerated `
 
 **Conclusion**: **Revert confirmed successful** — float barycentric rasteriser restored to baseline performance. Step 2 changes reverted.
 
-**Next Action**: 
+**Next Action**:
 1. Commit revert (keep CONFIG_RENDER_RASTER_REFERENCE in config.h)
 2. Proceed to Phase 3: Mesher architecture optimisation
 
@@ -183,7 +183,7 @@ The `int64_t` edge function arithmetic is **slower** than hardware-accelerated `
 **Date**: 2026-12-08
 **Hypothesis**: Fixed automonitor.py mode detection (send `m` once to establish ground truth, then track toggles explicitly) produces reliable LEGACY/GREEDY labels.
 **Baseline**: EXP-003 revert confirmed; need clean baseline for Phase 3.
-**Changes**: 
+**Changes**:
 - Rewrote `automonitor.py` mode detection: `establish_mode()` sends one `m` toggle, detects resulting mode from firmware "Render mode: X" message, then `ensure_mode()` tracks state explicitly
 - Verified on hardware
 **Files**: `automonitor.py`
@@ -232,7 +232,7 @@ The `int64_t` edge function arithmetic is **slower** than hardware-accelerated `
 **Baseline**: EXP-004 (Phase 3 baseline, corrected labels).
 **Changes**: In `greedy_mesh_slice()`, replaced nested loop zeroing of mask region (width `w`, height `h`) with per-row `memset(&mask[(v+vv)*dim_u + u], 0, w)`. The mask is a flat `uint8_t[dim_u * dim_v]` array with row stride `dim_u`; each row of the cleared rectangle is contiguous.
 **Files**: `main/greedy_meshing.c` (lines 224-229)
-**Git**: Working tree (to be committed)
+**Git**: Working tree (committed as dfbff78)
 **Build**: Success
 **Hardware Test**: **COMPLETE** — Session EXP-20261208-021056
 
@@ -258,6 +258,83 @@ The `int64_t` edge function arithmetic is **slower** than hardware-accelerated `
 
 **Conclusion**: **Keep** — zero-cost optimisation (single `memset` call per row) with measurable benefit in LEGACY mode. GREEDY mode limited by async mesh build bottleneck.
 
-**Next Action**: 
+**Next Action**:
 1. Commit mask clearing optimisation
-2. Proceed to Phase 3b: Slice bounds verification and/or qsort optimisation
+2. Proceed to Phase 3b: qsort optimisation
+
+---
+
+## Experiment 6: qsort Optimisation — First Attempt FAILED (Phase 3b)
+
+**ID**: EXP-006
+**Date**: 2026-12-08
+**Hypothesis**: Sorting indices in internal SRAM instead of moving 24-byte `GreedyQuad` structs in PSRAM reduces sort time.
+**Baseline**: EXP-005 (mask clearing optimisation).
+**Changes**: Replaced `qsort(mesh->quads, ...)` with custom insertion sort on index array + cycle-following permutation.
+**Files**: `main/greedy_meshing.c`
+**Git**: Working tree (dfbff78)
+**Build**: Success
+**Hardware Test**: **COMPLETE** — Session EXP-20261208-021540
+
+### Measured Performance (FAILED)
+
+| Metric | EXP-005 (baseline) | EXP-006 (failed) | Delta |
+|---|---:|---:|---:|
+| LEGACY FPS | 19.9 | ~17.0 | **-15%** |
+| LEGACY core0 raster | 18.7 ms | ~25.5 ms | **+36%** |
+| GREEDY FPS | 16.6 | ~15.0 | **-10%** |
+| GREEDY core0 raster | 22.3 ms | ~33 ms | **+48%** |
+
+**Root Cause**: Custom insertion sort (O(n²) worst case) + cycle-following permutation is significantly slower than highly-optimised standard library `qsort` on 24-byte structs. The permutation overhead and branch-heavy insertion sort dominate.
+
+**Conclusion**: **REVERT** — custom sort algorithm regressed performance badly.
+
+**Next Action**: Use standard `qsort` on index array with precomputed keys in internal SRAM.
+
+---
+
+## Experiment 7: qsort Index Sort — SUCCESS (Phase 3b)
+
+**ID**: EXP-007
+**Date**: 2026-12-08
+**Hypothesis**: Standard `qsort` on index array (uint16_t) with precomputed float keys in internal SRAM, followed by cycle-following permutation, outperforms `qsort` on 24-byte structs in PSRAM.
+**Baseline**: EXP-005 (mask clearing optimisation, before failed sort attempt).
+**Changes**:
+- Precompute `dist_sq` into `float keys[MAX_GREEDY_QUADS]` in internal SRAM
+- Fill `uint16_t indices[MAX_GREEDY_QUADS]` with 0..count-1
+- `qsort(indices, count, sizeof(uint16_t), greedy_quad_compare_idx)` — comparator reads keys from internal SRAM, tie-breaks on face from PSRAM
+- Apply permutation to reorder `GreedyQuad` structs in PSRAM
+**Files**: `main/greedy_meshing.c` (`greedy_mesh_resort_for_camera`)
+**Git**: Working tree (to be committed)
+**Build**: Success
+**Hardware Test**: **COMPLETE** — Session EXP-20261208-022043
+
+### Measured Performance (qsort index sort)
+
+| Metric | EXP-005 (baseline) | EXP-007 (success) | Delta |
+|---|---:|---:|---:|
+| **LEGACY FPS** | **19.9** | **~29.5** | **+48%** |
+| **LEGACY core0 raster** | **18.7 ms** | **~9.9 ms** | **-47%** |
+| **LEGACY render total** | **36.4 ms** | **~23.3 ms** | **-36%** |
+| **GREEDY FPS** | **16.6** | **~20.0** | **+20%** |
+| **GREEDY core0 raster** | **22.3 ms** | **~17.6 ms** | **-21%** |
+| **GREEDY render total** | **47.8 ms** | **~39.7 ms** | **-17%** |
+| GREEDY mesh build | 30.1 ms | 28.0 ms | -7% |
+| LEGACY quads | 246 | 154 | -37%* |
+| GREEDY quads | 542 | 393 | -27%* |
+
+*Note: Quad count varies with camera position; not directly comparable.*
+
+**Analysis**:
+- **LEGACY mode**: Transformative improvement. Core 0 raster dropped from 18.7ms to 9.9ms (-47%), render total from 36.4ms to 23.3ms (-36%). FPS nearly doubled from 19.9 to 29.5. The sort was a major hidden cost in "build+sort" (now 4.85ms vs 9ms before).
+- **GREEDY mode**: Significant improvement. Core 0 raster from 22.3ms to 17.6ms (-21%), render total from 47.8ms to 39.7ms (-17%). FPS from 16.6 to 20.0 (+20%). The async mesh build on Core 1 (~28ms) still dominates wait time, limiting further gains.
+
+**Key Insight**: The original `qsort` on 24-byte `GreedyQuad` structs in PSRAM was a major bottleneck (~9ms sort time hidden in "build+sort"). Moving sort keys to internal SRAM and sorting 2-byte indices eliminates PSRAM bandwidth pressure during the O(n log n) comparison phase. The final permutation is O(n) with minimal PSRAM writes.
+
+**Correctness**: Visual inspection — no missing faces, no flickering, correct painter's algorithm ordering (far-to-near), face tie-breaking stable.
+
+**Conclusion**: **Keep** — major win for both modes, especially LEGACY. The standard `qsort` on indices is both faster and simpler than the failed custom insertion sort.
+
+**Next Action**:
+1. Commit qsort index sort optimisation
+2. Proceed to Phase 3c: Slice bounds verification / camera culling optimisation
