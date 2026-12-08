@@ -65,6 +65,12 @@ void greedy_mesh_build(void);
  * Does not touch the global g_greedy_mesh. */
 void greedy_mesh_build_into(GreedyMesh *mesh, int cx, int cy, int cz, int dist);
 
+/* Parallel variant: build only a subset of face directions [face_start, face_end).
+ * Used to split work across both cores. Each core must call with disjoint ranges.
+ * The mesh->count is updated atomically so both cores can append safely. */
+void greedy_mesh_build_into_faces(GreedyMesh *mesh, int cx, int cy, int cz, int dist,
+                                  int face_start, int face_end);
+
 /* Recompute every quad's distance from the given camera position and sort the
  * mesh far-to-near for the painter's algorithm.
  *

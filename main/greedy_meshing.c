@@ -179,8 +179,9 @@ static void greedy_mesh_slice(GreedyMesh *mesh, int slice_coord, int face,
                 if (!done) h++;
             }
 
-            /* Emit quad */
-            if (mesh->count >= mesh->capacity) {
+            /* Emit quad - use atomic fetch_add for thread-safe parallel mesh building */
+            int idx = __sync_fetch_and_add(&mesh->count, 1);
+            if (idx >= mesh->capacity) {
                 ESP_LOGW(TAG, "Max quads reached (%d), stopping", mesh->capacity);
                 return;
             }
@@ -199,7 +200,7 @@ static void greedy_mesh_slice(GreedyMesh *mesh, int slice_coord, int face,
              * Geometry is camera-independent; dist_sq is computed per-frame by
              * greedy_mesh_resort_for_camera() using the current camera position,
              * so the sort never goes stale as the camera moves. */
-            GreedyQuad *quad = &mesh->quads[mesh->count];
+            GreedyQuad *quad = &mesh->quads[idx];
             quad->x = qx;
             quad->y = qy;
             quad->z = qz;
@@ -208,8 +209,6 @@ static void greedy_mesh_slice(GreedyMesh *mesh, int slice_coord, int face,
             quad->face = face;
             quad->block_type = block_type;
             quad->dist_sq = 0.0f;
-
-            mesh->count++;
 
             /* Zero out the mask region: each row is contiguous, use memset */
             for (int vv = 0; vv < h; vv++) {
@@ -248,24 +247,25 @@ static void axis_range(int axis, int cx, int cy, int cz, int dist,
     *hi = h;
 }
 
-/* Build the complete greedy mesh for all 6 face directions into a specific buffer.
- * Used by Core 1 for async double-buffered mesh generation.
- *
- * Only voxels within `dist` blocks of (cx, cy, cz) are meshed. This caps the
- * mesh to the camera's render-distance neighbourhood instead of scanning the
- * entire 64x32x64 world, which was the dominant cost in greedy mode. */
-void greedy_mesh_build_into(GreedyMesh *mesh, int cx, int cy, int cz, int dist)
+/* Build the greedy mesh for a subset of face directions into a specific buffer.
+ * Used for parallel mesh building across both cores.
+ * face_start inclusive, face_end exclusive (e.g., 0,3 for faces 0,1,2). */
+void greedy_mesh_build_into_faces(GreedyMesh *mesh, int cx, int cy, int cz, int dist,
+                                  int face_start, int face_end)
 {
     int64_t start = esp_timer_get_time();
 
-    mesh->count = 0;
+    /* Allocate mask buffer in internal SRAM for fast access (max 64x64 = 4096 bytes).
+     * Using heap avoids stack overflow on both cores. */
+    uint8_t *mask = heap_caps_malloc(64 * 64, MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
+    if (mask == NULL) {
+        ESP_LOGE(TAG, "Failed to allocate mask buffer for mesh build");
+        mesh->build_time_us = esp_timer_get_time() - start;
+        return;
+    }
 
-    /* Allocate mask buffer (max slice size is 64x64 = 4096).
-     * Static is safe: only Core 1 calls this, and build is single-threaded. */
-    static uint8_t mask[64 * 64];
-
-    /* Process each of the 6 face directions */
-    for (int face = 0; face < 6; face++) {
+    /* Process the assigned face directions */
+    for (int face = face_start; face < face_end; face++) {
         const int u_axis = FACE_U_AXIS[face];
         const int v_axis = FACE_V_AXIS[face];
         const int w_axis = 3 - u_axis - v_axis;
@@ -299,8 +299,21 @@ void greedy_mesh_build_into(GreedyMesh *mesh, int cx, int cy, int cz, int dist)
 
     mesh->build_time_us = esp_timer_get_time() - start;
 
-    ESP_LOGI(TAG, "Built greedy mesh: %d quads in %lld us",
-             mesh->count, (long long)mesh->build_time_us);
+    free(mask);
+
+    ESP_LOGI(TAG, "Built greedy mesh faces %d-%d: %d quads in %lld us",
+             face_start, face_end - 1, mesh->count, (long long)mesh->build_time_us);
+}
+
+/* Build the complete greedy mesh for all 6 face directions into a specific buffer.
+ * Used by Core 1 for async double-buffered mesh generation (legacy single-core path).
+ *
+ * Only voxels within `dist` blocks of (cx, cy, cz) are meshed. This caps the
+ * mesh to the camera's render-distance neighbourhood instead of scanning the
+ * entire 64x32x64 world, which was the dominant cost in greedy mode. */
+void greedy_mesh_build_into(GreedyMesh *mesh, int cx, int cy, int cz, int dist)
+{
+    greedy_mesh_build_into_faces(mesh, cx, cy, cz, dist, 0, 6);
 }
 
 /* Comparator for sorting indices by precomputed keys in internal SRAM.

@@ -84,4 +84,9 @@ void display_fb_flush_rect(uint16_t x0, uint16_t y0, uint16_t x1, uint16_t y1);
 /* Blit `rows` full-width rows starting at row y. pix must be DMA-capable internal RAM. */
 void display_draw_rows(uint16_t y, uint16_t rows, const uint16_t *pix);
 
+/* Wait for the current async flush to complete. Blocks until DMA transfer finishes.
+ * Use after calling display_fb_flush() to measure actual DMA time or ensure
+ * the framebuffer is no longer being read by the SPI controller. */
+void display_fb_wait_flush(void);
+
 #endif /* _DISPLAY_H_ */

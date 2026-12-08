@@ -454,8 +454,9 @@ static void draw_task_range(int y_min, int y_max)
 }
 
 /* Worker task for core 1: draws the bottom half, then builds greedy mesh
- * asynchronously into the write buffer while Core 0 renders top half and
- * DMA transfers the previous framebuffer. */
+ * asynchronously into the write buffer for the NEXT frame (pipelined).
+ * Signals done immediately after raster so Core 0 doesn't wait for mesh build.
+ * Mesh build overlaps with next frame's render + flush. */
 void renderer_worker_task(void *arg)
 {
     (void)arg;
@@ -470,11 +471,12 @@ void renderer_worker_task(void *arg)
             draw_task_range(s_worker_y_min, s_worker_y_max);
         }
 
+        /* Signal raster done immediately - mesh build happens after (pipelined). */
         xSemaphoreGive(s_worker_done_sem);
 
-        /* -------- Async mesh build on Core 1 (Step 4) -------- */
+        /* -------- Async mesh build on Core 1 (pipelined for next frame) -------- */
         /* After rendering, if the mesh is dirty, build into the write buffer.
-         * This overlaps with Core 0's DMA flush and idle time. */
+         * This overlaps with Core 0's next frame render and DMA flush. */
         if (s_render_mode == RENDER_MODE_GREEDY && s_greedy_mesh_dirty) {
             renderer_mesh_build_async();
         }
@@ -717,7 +719,7 @@ void renderer_init(void)
     BaseType_t ret = xTaskCreatePinnedToCore(
         renderer_worker_task,      /* Task function */
         "renderer_worker",         /* Task name */
-        4096,                      /* Stack size */
+        12288,                     /* Stack size (12KB: 4KB for mesh mask + headroom) */
         NULL,                      /* Parameters */
         tskIDLE_PRIORITY + 2,      /* Priority (above idle) */
         NULL,                      /* Task handle */
@@ -911,9 +913,9 @@ bool renderer_greedy_mesh_valid(void)
 /* Async greedy meshing API (Step 4)                                         */
 /* -------------------------------------------------------------------------- */
 
-/* Build greedy mesh asynchronously on Core 1 into the write buffer.
+/* Build the complete greedy mesh asynchronously on Core 1 (pipelined for next frame).
  * Called by renderer_worker_task after rendering its screen half.
- * Overlaps mesh generation with DMA transfer and Core 0 idle time. */
+ * Overlaps mesh generation with DMA transfer and next frame's render. */
 void renderer_mesh_build_async(void)
 {
     if (s_greedy_mesh_write.quads == NULL) {
@@ -923,11 +925,12 @@ void renderer_mesh_build_async(void)
 
     int64_t build_start = esp_timer_get_time();
 
-    /* Build into the write buffer while Core 0 renders from the read buffer.
+    /* Build all 6 faces into the write buffer for the next frame.
      * Cap meshing to the camera render-distance neighbourhood. */
     int cx = (int)roundf(cam.x);
     int cy = (int)roundf(cam.y);
     int cz = (int)roundf(cam.z);
+
     greedy_mesh_build_into(&s_greedy_mesh_write, cx, cy, cz, RENDER_DIST);
 
     s_greedy_mesh_dirty = false;
@@ -935,10 +938,10 @@ void renderer_mesh_build_async(void)
 
     int64_t build_end = esp_timer_get_time();
 
-    ESP_LOGD(TAG, "Async mesh build: %d quads in %lld us",
+    ESP_LOGD(TAG, "Core 1 async mesh build (all faces): %d quads in %lld us",
              s_greedy_mesh_write.count, (long long)(build_end - build_start));
 
-    /* Signal Core 0 that a new mesh is ready to swap in. */
+    /* Signal Core 0 that the new mesh is ready for next frame. */
     xSemaphoreGive(s_mesh_ready);
 }
 
@@ -991,4 +994,10 @@ bool renderer_mesh_was_swapped(void)
     bool swapped = s_mesh_swapped;
     s_mesh_swapped = false;
     return swapped;
+}
+
+/* Check if greedy mesh needs rebuild (dirty flag). */
+bool renderer_greedy_mesh_is_dirty(void)
+{
+    return s_greedy_mesh_dirty;
 }

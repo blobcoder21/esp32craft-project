@@ -147,31 +147,37 @@ void app_main(void)
         /* Signal worker (core 1) to process task queue for bottom half */
         s_worker_y_min = half_h;
         s_worker_y_max = g_lcd_height;
+
         xSemaphoreGive(s_worker_sem);
 
         /* Core 0 processes task queue for top half */
         render_task_process_queue(0, half_h);
         int64_t t_core0_end = esp_timer_get_time();
 
-        /* Wait for worker to complete bottom half */
+        /* Start async DMA flush - runs in parallel with Core 1's pipelined mesh build
+         * (for next frame) and next frame's render. */
+        int64_t t_flush_start = esp_timer_get_time();
+        display_fb_flush();
+
+        /* Wait for worker to complete bottom half (raster only - mesh build is pipelined). */
         xSemaphoreTake(s_worker_done_sem, portMAX_DELAY);
         int64_t t_wait_end = esp_timer_get_time();
 
         renderer_draw_crosshair();
         TIMING_MARK(T_RENDER);
-        int64_t t_flush_start = esp_timer_get_time();
-        display_fb_flush();  /* Async transfer, waits for completion, swaps buffers */
-        int64_t t_flush_end = esp_timer_get_time();
-        TIMING_MARK(T_FLUSH);
 
-        /* Core 0: swap mesh buffers if Core 1 finished building (overlaps with DMA). */
+        /* Core 0: swap mesh buffers - Core 1's async build (from previous frame) is done. */
         bool mesh_swapped = renderer_mesh_swap_if_ready();
         (void)mesh_swapped;
 
-        /* Track DMA transfer duration. */
+        /* DMA flush was started earlier; next frame's flush() will wait for completion. */
+        int64_t t_flush_end = esp_timer_get_time();
+        TIMING_MARK(T_FLUSH);
+
+        /* Track DMA transfer duration (includes overlap with mesh build). */
         g_render_stats.dmaUs = t_flush_end - t_flush_start;
 
-        /* Track Core 0 wait time for geometry (already captured as wait-for-core1). */
+        /* Track Core 0 wait time for geometry (Core 1 raster only). */
         g_render_stats.waitGeomUs = t_wait_end - t_core0_end;
 
         /* Track dirty chunk count for stats. */

@@ -620,6 +620,14 @@ void display_fb_flush(void)
     xSemaphoreGive(s_flush_req);
 }
 
+/* Wait for the current async flush to complete. Blocks until DMA transfer finishes.
+ * Use after calling display_fb_flush() to measure actual DMA time or ensure
+ * the framebuffer is no longer being read by the SPI controller. */
+void display_fb_wait_flush(void)
+{
+    xSemaphoreTake(s_flush_done, portMAX_DELAY);
+}
+
 /* Synchronous partial flush of the last completed frame (not double-buffered). */
 void display_fb_flush_rect(uint16_t x0, uint16_t y0, uint16_t x1, uint16_t y1)
 {

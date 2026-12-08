@@ -111,4 +111,7 @@ GreedyMesh *renderer_get_write_mesh(void);
 /* Get number of mesh rebuilds (dirty frames). */
 int renderer_get_dirty_count(void);
 
+/* Check if greedy mesh needs rebuild (dirty flag). */
+bool renderer_greedy_mesh_is_dirty(void);
+
 #endif /* _RENDERER_H_ */
