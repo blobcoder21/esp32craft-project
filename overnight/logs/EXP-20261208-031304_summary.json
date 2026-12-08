@@ -1,0 +1,35 @@
+{
+  "session_id": "EXP-20261208-031304",
+  "captures": [
+    {
+      "mode": "LEGACY",
+      "label": "LEGACY",
+      "duration_seconds": 60.00000262260437,
+      "frames_estimated": 1140,
+      "timing_samples": []
+    },
+    {
+      "mode": "GREEDY",
+      "label": "GREEDY",
+      "duration_seconds": 60.000001192092896,
+      "frames_estimated": 900,
+      "timing_samples": [
+        "I (67155) greedy_mesh: quads=564, build_time=34682us",
+        "I (71045) greedy_mesh: quads=564, build_time=34682us",
+        "I (74925) greedy_mesh: quads=564, build_time=34682us",
+        "I (78805) greedy_mesh: quads=564, build_time=34682us",
+        "I (82685) greedy_mesh: quads=564, build_time=34682us",
+        "I (86555) greedy_mesh: quads=564, build_time=34682us",
+        "I (90425) greedy_mesh: quads=564, build_time=34682us",
+        "I (94295) greedy_mesh: quads=564, build_time=34682us",
+        "I (98165) greedy_mesh: quads=564, build_time=34682us",
+        "I (102035) greedy_mesh: quads=564, build_time=34682us",
+        "I (105905) greedy_mesh: quads=564, build_time=34682us",
+        "I (109775) greedy_mesh: quads=564, build_time=34682us",
+        "I (113645) greedy_mesh: quads=564, build_time=34682us",
+        "I (117515) greedy_mesh: quads=564, build_time=34682us",
+        "I (121375) greedy_mesh: quads=564, build_time=34682us"
+      ]
+    }
+  ]
+}

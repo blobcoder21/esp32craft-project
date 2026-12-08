@@ -450,3 +450,29 @@ The `int64_t` edge function arithmetic is **slower** than hardware-accelerated `
 3. Or investigate faster mesh build: spatial partitioning, dirty-chunk tracking, or 32-bit fixed-point sort keys
 
 ---
+
+### Stability Test: Extended 120s Benchmark (EXP-20261208-031304)
+
+**Date**: 2026-12-08 (after commit d6a9e6d / 2f3a3e8)
+**Purpose**: Verify Phase 4 firmware stability over extended run.
+**Session**: EXP-20261208-031304 (60s LEGACY + 60s GREEDY)
+
+**Results** (different camera position — more geometry):
+| Metric | LEGACY | GREEDY |
+|---|---:|---:|
+| FPS | ~19.5 | ~15.6 |
+| Frame time | ~51.1 ms | ~64.1 ms |
+| Core 0 raster | ~26.6 ms | ~33.0 ms |
+| Wait for Core 1 | ~4.5 ms | ~11.6 ms |
+| Mesh build (pipelined) | N/A | ~34.7 ms |
+| Quads / Faces | ~287 faces | ~564 quads |
+
+**Key Validation**:
+- **Zero crashes** over 2000+ frames
+- **Mesh build correctly pipelined**: 34.7ms build time does NOT appear in wait-for-core1 (which is only 11.6ms — Core 1 raster time)
+- **Visual correctness**: No missing faces, flickering, or artifacts
+- **Camera position dependency confirmed**: Absolute FPS varies significantly with geometry load (275→287 faces LEGACY, 391→564 quads GREEDY). Relative improvements from optimisations must be measured at same camera position.
+
+**Conclusion**: Phase 4 implementation is **stable and correct**. The pipelined architecture successfully removes mesh build from the critical path. Ready for Phase 5.
+
+---

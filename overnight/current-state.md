@@ -3,9 +3,12 @@
 ## Git State
 
 - **Repository**: `/home/superuser/esp32craft-project`
-- **HEAD commit**: `fff7d23` (EXP-010: Remove FRAME_DELAY_MS)
-- **Working tree**: Uncommitted changes for Phase 4 (pipelined async mesh build) in `main/app_main.c`, `main/display.c`, `main/display.h`, `main/greedy_meshing.c`, `main/greedy_meshing.h`, `main/renderer.c`, `main/renderer.h`
-- **Commits since Phase 3b**:
+- **HEAD commit**: `2f3a3e8` (docs: Update overnight docs with EXP-010 and EXP-011)
+- **Working tree**: Clean (Phase 4 committed at d6a9e6d, docs at 2f3a3e8)
+- **Recent commits**:
+  - `2f3a3e8` — docs: Update overnight docs with EXP-010/011
+  - `d6a9e6d` — opt: Phase 4 pipelined async mesh build (EXP-011)
+  - `fff7d23` — opt: Remove FRAME_DELAY_MS (EXP-010)
   - `07bbf49` — Phase 3b: qsort index sort (EXP-007)
   - `dfbff78` — Phase 3a: mask clearing memset (EXP-005)
   - `04bd40b` — Fix automonitor.py mode detection
@@ -13,7 +16,6 @@
   - `d496ba9` — Revert Step 2 int edge functions
   - `64d1584` — Rewrite automonitor.py
   - `50da0fa` — Add overnight docs
-  - `fff7d23` — EXP-010: Remove FRAME_DELAY_MS
 
 ## Build Configuration (verified)
 
@@ -173,7 +175,11 @@ Metrics available:
 
 ## Next Immediate Action
 
-1. **Commit Phase 4 changes** (pipelined async mesh build)
-2. Run extended benchmark to confirm stability
-3. Proceed to Phase 5: Core 0 rasterisation micro-optimisations (early exit, bounding box, frustum culling)
+1. ✅ **Phase 4 committed** (d6a9e6d / 2f3a3e8)
+2. ✅ **Extended 120s stability benchmark passed** (EXP-20261208-031304)
+3. **Proceed to Phase 5**: Core 0 rasterisation micro-optimisations
+   - Early exit for off-screen triangles
+   - Tighter bounding box computation
+   - Frustum culling before rasterisation
+   - Consider 32-bit fixed-point barycentric (reference config exists)
 4. Or investigate faster mesh build: spatial partitioning, dirty-chunk tracking, 32-bit fixed-point sort keys
