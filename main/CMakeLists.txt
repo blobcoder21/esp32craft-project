@@ -7,6 +7,8 @@ idf_component_register(
         "world.c"
         "renderer.c"
         "greedy_meshing.c"
+        "simd_test.c"
+        "simd_routines.S"
     INCLUDE_DIRS "."
     REQUIRES
         esp_driver_spi
@@ -19,3 +21,6 @@ idf_component_register(
     PRIV_REQUIRES
         esp_driver_usb_serial_jtag
 )
+
+# Disable LTO for simd_test.c to avoid indirect call codegen issues
+set_source_files_properties(simd_test.c PROPERTIES COMPILE_FLAGS "-fno-lto")

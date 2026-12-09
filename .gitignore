@@ -15,6 +15,9 @@ sdkconfig.old
 *.swp
 *.pyc
 __pycache__/
+.opencode/
+.gitignore
 
 # General files
 PLAN.md
+overnight/

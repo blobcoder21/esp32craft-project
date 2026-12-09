@@ -18,6 +18,7 @@
 #include "renderer.h"
 #include "greedy_meshing.h"
 #include "timing.h"
+#include "simd_test.h"
 #define CONFIG_DEBUG_TIMING 1
 
 
@@ -75,6 +76,9 @@ void app_main(void)
 
     /* --- Renderer --- */
     renderer_init();
+
+    /* Run SIMD instruction validation tests (once at startup) */
+    simd_test_run_all();
 
     ESP_LOGI(TAG, "Engine ready. Display: %ux%u landscape, PSRAM framebuffer allocated.",
              g_lcd_width, g_lcd_height);

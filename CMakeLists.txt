@@ -9,4 +9,4 @@ cmake_minimum_required(VERSION 3.16)
 #   idf.py -p /dev/ttyUSB0 flash monitor
 #
 include($ENV{IDF_PATH}/tools/cmake/project.cmake)
-project(esp32s3_ili9341_xpt2046_touch_test)
+project(esp32craft-project)

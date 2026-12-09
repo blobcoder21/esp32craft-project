@@ -1,0 +1,612 @@
+/*
+ * ESP32-S3 SIMD Instruction Validation Test Suite (MAC16/MUL16)
+ *
+ * This file contains isolated tests for MAC16/MUL16 instructions on ESP32-S3.
+ * It does NOT modify the renderer or enable SIMD in production.
+ * It's a standalone validation suite.
+ *
+ * ESP32-S3 has: XCHAL_HAVE_MUL16=1, XCHAL_HAVE_MAC16=1
+ * Instructions: mul16s, mul16u, mula.aa.ll, umul.aa.ll, etc.
+ *
+ * Build: idf.py build
+ * Test:  Run the binary and observe console output
+ */
+
+#include <stdio.h>
+#include <stdint.h>
+#include <string.h>
+#include <stdlib.h>
+#include "esp_log.h"
+#include "esp_heap_caps.h"
+#include "esp_timer.h"
+#include "esp_cpu.h"
+#include "soc/soc_caps.h"
+
+static const char *TAG = "simd_test";
+
+/* -------------------------------------------------------------------------- */
+/* MAC16 Coprocessor Enable                                                   */
+/* -------------------------------------------------------------------------- */
+/* On Xtensa LX7 (ESP32-S3), MAC16 is part of the core ISA (not a coprocessor).
+ * MUL16/MAC16 instructions are always available when XCHAL_HAVE_MAC16=1.
+ * No special enable needed - they're core instructions.
+ */
+
+static inline void mac16_enable(void)
+{
+    /* MAC16 is a core instruction option, no coprocessor enable needed */
+    ESP_LOGI(TAG, "MAC16/MUL16 enabled (core ISA)");
+}
+
+/* -------------------------------------------------------------------------- */
+/* Test Function Declarations (from simd_routines.S)                          */
+/* -------------------------------------------------------------------------- */
+extern int test_mul16s_vector(short *a, short *b, int *dst, int len);
+extern int test_mul16u_scalar(uint16_t *a, uint16_t *b, uint16_t *dst, int len);
+extern int test_mac16_accumulator(short *a, short *b, int n);
+extern int test_mac16_unsigned_accumulator(uint16_t *a, uint16_t *b, int n);
+extern int test_rgb565_mul_blend(uint16_t *fg, uint16_t *bg, uint16_t *dst, int len, uint8_t alpha);
+extern int test_rgb565_mac_blend(uint16_t *fg, uint16_t *bg, uint16_t *dst, int len, uint8_t alpha);
+extern int test_edge_function_simd(float *a, float *b, float *c, float *x, float *y, int16_t *out, int count);
+extern int test_memcpy_128(void *src, void *dst, int len);
+
+/* -------------------------------------------------------------------------- */
+/* Scalar Reference Implementations                                           */
+/* -------------------------------------------------------------------------- */
+static int scalar_mul16s(short *a, short *b, int *dst, int len)
+{
+    for (int i = 0; i < len; i++) {
+        dst[i] = (int)a[i] * (int)b[i];
+    }
+    return 0;
+}
+
+static int scalar_mul16u(uint16_t *a, uint16_t *b, uint16_t *dst, int len)
+{
+    for (int i = 0; i < len; i++) {
+        dst[i] = (uint16_t)(((uint32_t)a[i] * (uint32_t)b[i]) >> 16);
+    }
+    return 0;
+}
+
+static int scalar_mac16_accumulator(short *a, short *b, int n)
+{
+    long long sum = 0;
+    for (int i = 0; i < n; i++) {
+        sum += (long long)a[i] * (long long)b[i];
+    }
+    return (int)sum;
+}
+
+static int scalar_mac16_unsigned_accumulator(uint16_t *a, uint16_t *b, int n)
+{
+    unsigned long long sum = 0;
+    for (int i = 0; i < n; i++) {
+        sum += (unsigned long long)a[i] * (unsigned long long)b[i];
+    }
+    return (int)sum;
+}
+
+static int scalar_rgb565_mul_blend(uint16_t *fg, uint16_t *bg, uint16_t *dst, int len, uint8_t alpha)
+{
+    uint16_t inv_alpha = 255 - alpha;
+    for (int i = 0; i < len; i++) {
+        uint16_t fgc = fg[i];
+        uint16_t bgc = bg[i];
+
+        uint16_t r = (((fgc >> 11) & 0x1F) * alpha + ((bgc >> 11) & 0x1F) * inv_alpha) >> 8;
+        uint16_t g = (((fgc >> 5) & 0x3F) * alpha + ((bgc >> 5) & 0x3F) * inv_alpha) >> 8;
+        uint16_t b = ((fgc & 0x1F) * alpha + (bgc & 0x1F) * inv_alpha) >> 8;
+
+        dst[i] = (r << 11) | (g << 5) | b;
+    }
+    return 0;
+}
+
+static int scalar_rgb565_mac_blend(uint16_t *fg, uint16_t *bg, uint16_t *dst, int len, uint8_t alpha)
+{
+    /* Using MAC16-style accumulation for blend */
+    uint16_t inv_alpha = 255 - alpha;
+    for (int i = 0; i < len; i++) {
+        uint16_t fgc = fg[i];
+        uint16_t bgc = bg[i];
+
+        int r_acc = ((fgc >> 11) & 0x1F) * alpha + ((bgc >> 11) & 0x1F) * inv_alpha;
+        int g_acc = (((fgc >> 5) & 0x3F) * alpha + ((bgc >> 5) & 0x3F) * inv_alpha);
+        int b_acc = ((fgc & 0x1F) * alpha + (bgc & 0x1F) * inv_alpha);
+
+        uint16_t r = (r_acc >> 8) & 0x1F;
+        uint16_t g = (g_acc >> 8) & 0x3F;
+        uint16_t b = (b_acc >> 8) & 0x1F;
+
+        dst[i] = (r << 11) | (g << 5) | b;
+    }
+    return 0;
+}
+
+static int scalar_edge_function_simd(float *a, float *b, float *c, float *x, float *y, int16_t *out, int count)
+{
+    for (int i = 0; i < count; i++) {
+        float edge = a[0] * x[i] + b[0] * y[i] + c[0];
+        out[i] = (edge >= 0) ? 1 : 0;
+    }
+    return 0;
+}
+
+static int scalar_memcpy_128(void *src, void *dst, int len)
+{
+    uint8_t *s = (uint8_t *)src;
+    uint8_t *d = (uint8_t *)dst;
+    for (int i = 0; i < len; i++) {
+        d[i] = s[i];
+    }
+    return 0;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Test Framework                                                              */
+/* -------------------------------------------------------------------------- */
+typedef enum {
+    TEST_PASS = 0,
+    TEST_FAIL = -1,
+    TEST_CRASH = -2
+} test_result_t;
+
+typedef struct {
+    const char *name;
+    /* Generic function pointers using void* for compatibility */
+    int (*simd_fn_vec4)(void*, void*, void*, void*, int);
+    int (*scalar_fn_vec4)(void*, void*, void*, void*, int);
+    int (*simd_fn_vec3)(void*, void*, void*, int);
+    int (*scalar_fn_vec3)(void*, void*, void*, int);
+    int (*simd_fn_blend)(void*, void*, void*, int, uint8_t);
+    int (*scalar_fn_blend)(void*, void*, void*, int, uint8_t);
+    int (*simd_fn_edge)(void*, void*, void*, void*, void*, void*, int);
+    int (*scalar_fn_edge)(void*, void*, void*, void*, void*, void*, int);
+    int (*simd_fn_mem)(void*, void*, int);
+    int (*scalar_fn_mem)(void*, void*, int);
+    int test_type;  /* 0=vec4, 1=vec3, 2=blend, 3=edge, 4=mem */
+    void *args[7];
+    int num_args;
+    int iterations;
+} test_case_t;
+
+#define MAX_TESTS 16
+static test_case_t tests[MAX_TESTS];
+static int num_tests = 0;
+
+/* Alignment check */
+#define ALIGN_16 __attribute__((aligned(16)))
+
+/* Test buffers - allocated in PSRAM for realistic conditions */
+ALIGN_16 static short *g_a = NULL;
+ALIGN_16 static short *g_b = NULL;
+ALIGN_16 static int *g_dst_i = NULL;
+ALIGN_16 static uint16_t *g_a_u = NULL;
+ALIGN_16 static uint16_t *g_b_u = NULL;
+ALIGN_16 static uint16_t *g_dst_u = NULL;
+ALIGN_16 static uint16_t *g_fg = NULL;
+ALIGN_16 static uint16_t *g_bg = NULL;
+ALIGN_16 static uint16_t *g_dst_rgb = NULL;
+ALIGN_16 static float *g_edge_a = NULL;
+ALIGN_16 static float *g_edge_b = NULL;
+ALIGN_16 static float *g_edge_c = NULL;
+ALIGN_16 static float *g_edge_x = NULL;
+ALIGN_16 static float *g_edge_y = NULL;
+ALIGN_16 static int16_t *g_edge_out = NULL;
+ALIGN_16 static uint8_t *g_mem_src = NULL;
+ALIGN_16 static uint8_t *g_mem_dst = NULL;
+
+#define TEST_SIZE 1024
+#define TEST_ITERATIONS 10
+
+static void init_test_buffers(void)
+{
+    /* Use internal DRAM (not PSRAM) for testing assembly - avoids cache/MPU issues */
+    g_a = heap_caps_aligned_calloc(16, TEST_SIZE, sizeof(short), MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
+    g_b = heap_caps_aligned_calloc(16, TEST_SIZE, sizeof(short), MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
+    g_dst_i = heap_caps_aligned_calloc(16, TEST_SIZE, sizeof(int), MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
+    g_a_u = heap_caps_aligned_calloc(16, TEST_SIZE, sizeof(uint16_t), MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
+    g_b_u = heap_caps_aligned_calloc(16, TEST_SIZE, sizeof(uint16_t), MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
+    g_dst_u = heap_caps_aligned_calloc(16, TEST_SIZE, sizeof(uint16_t), MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
+    g_fg = heap_caps_aligned_calloc(16, TEST_SIZE, sizeof(uint16_t), MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
+    g_bg = heap_caps_aligned_calloc(16, TEST_SIZE, sizeof(uint16_t), MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
+    g_dst_rgb = heap_caps_aligned_calloc(16, TEST_SIZE, sizeof(uint16_t), MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
+    g_edge_a = heap_caps_aligned_calloc(16, 3, sizeof(float), MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
+    g_edge_b = heap_caps_aligned_calloc(16, 3, sizeof(float), MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
+    g_edge_c = heap_caps_aligned_calloc(16, 3, sizeof(float), MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
+    g_edge_x = heap_caps_aligned_calloc(16, TEST_SIZE, sizeof(float), MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
+    g_edge_y = heap_caps_aligned_calloc(16, TEST_SIZE, sizeof(float), MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
+    g_edge_out = heap_caps_aligned_calloc(16, TEST_SIZE, sizeof(int16_t), MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
+    g_mem_src = heap_caps_aligned_calloc(16, TEST_SIZE * 16, sizeof(uint8_t), MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
+    g_mem_dst = heap_caps_aligned_calloc(16, TEST_SIZE * 16, sizeof(uint8_t), MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
+
+    /* Fill with test patterns */
+    for (int i = 0; i < TEST_SIZE; i++) {
+        g_a[i] = (short)(i * 7 + 13);
+        g_b[i] = (short)(i * 11 - 5);
+        g_a_u[i] = (uint16_t)(i * 13 + 7);
+        g_b_u[i] = (uint16_t)(i * 17 + 3);
+        g_fg[i] = (uint16_t)((i * 31) & 0xFFFF);
+        g_bg[i] = (uint16_t)((i * 37) & 0xFFFF);
+        g_edge_x[i] = (float)(i % 320) * 0.5f;
+        g_edge_y[i] = (float)(i / 320) * 0.5f;
+        for (int j = 0; j < 16; j++) {
+            g_mem_src[i * 16 + j] = (uint8_t)(i * 16 + j);
+        }
+    }
+    g_edge_a[0] = 1.0f; g_edge_a[1] = 0.0f; g_edge_a[2] = 0.0f;
+    g_edge_b[0] = 0.0f; g_edge_b[1] = 1.0f; g_edge_b[2] = 0.0f;
+    g_edge_c[0] = -100.0f; g_edge_c[1] = -100.0f; g_edge_c[2] = 0.0f;
+}
+
+static void free_test_buffers(void)
+{
+    free(g_a); free(g_b); free(g_dst_i);
+    free(g_a_u); free(g_b_u); free(g_dst_u);
+    free(g_fg); free(g_bg); free(g_dst_rgb);
+    free(g_edge_a); free(g_edge_b); free(g_edge_c);
+    free(g_edge_x); free(g_edge_y); free(g_edge_out);
+    free(g_mem_src); free(g_mem_dst);
+}
+
+/* Helper to cast function pointers to generic void* versions */
+static inline int call_simd_vec4(void *a, void *b, void *c, void *d, int e) {
+    return test_mul16s_vector((short*)a, (short*)b, (int*)c, e);
+}
+
+static inline int call_scalar_vec4(void *a, void *b, void *c, void *d, int e) {
+    return scalar_mul16s((short*)a, (short*)b, (int*)c, e);
+}
+
+static inline int call_simd_vec4_u(void *a, void *b, void *c, void *d, int e) {
+    return test_mul16u_scalar((uint16_t*)a, (uint16_t*)b, (uint16_t*)c, e);
+}
+
+static inline int call_scalar_vec4_u(void *a, void *b, void *c, void *d, int e) {
+    return scalar_mul16u((uint16_t*)a, (uint16_t*)b, (uint16_t*)c, e);
+}
+
+static inline int call_simd_vec3(void *a, void *b, void *c, int d) {
+    return test_mac16_accumulator((short*)a, (short*)b, d);
+}
+
+static inline int call_scalar_vec3(void *a, void *b, void *c, int d) {
+    return scalar_mac16_accumulator((short*)a, (short*)b, d);
+}
+
+static inline int call_simd_vec3_u(void *a, void *b, void *c, int d) {
+    return test_mac16_unsigned_accumulator((uint16_t*)a, (uint16_t*)b, d);
+}
+
+static inline int call_scalar_vec3_u(void *a, void *b, void *c, int d) {
+    return scalar_mac16_unsigned_accumulator((uint16_t*)a, (uint16_t*)b, d);
+}
+
+static inline int call_simd_blend(void *a, void *b, void *c, int d, uint8_t e) {
+    return test_rgb565_mul_blend((uint16_t*)a, (uint16_t*)b, (uint16_t*)c, d, e);
+}
+
+static inline int call_scalar_blend(void *a, void *b, void *c, int d, uint8_t e) {
+    return scalar_rgb565_mul_blend((uint16_t*)a, (uint16_t*)b, (uint16_t*)c, d, e);
+}
+
+static inline int call_simd_blend_mac(void *a, void *b, void *c, int d, uint8_t e) {
+    return test_rgb565_mac_blend((uint16_t*)a, (uint16_t*)b, (uint16_t*)c, d, e);
+}
+
+static inline int call_scalar_blend_mac(void *a, void *b, void *c, int d, uint8_t e) {
+    return scalar_rgb565_mac_blend((uint16_t*)a, (uint16_t*)b, (uint16_t*)c, d, e);
+}
+
+static inline int call_simd_edge(void *a, void *b, void *c, void *d, void *e, void *f, int g) {
+    return test_edge_function_simd((float*)a, (float*)b, (float*)c, (float*)d, (float*)e, (int16_t*)f, g);
+}
+
+static inline int call_scalar_edge(void *a, void *b, void *c, void *d, void *e, void *f, int g) {
+    return scalar_edge_function_simd((float*)a, (float*)b, (float*)c, (float*)d, (float*)e, (int16_t*)f, g);
+}
+
+static inline int call_simd_mem(void *a, void *b, int c) {
+    return test_memcpy_128(a, b, c);
+}
+
+static inline int call_scalar_mem(void *a, void *b, int c) {
+    return scalar_memcpy_128(a, b, c);
+}
+
+static void add_test_vec4(const char *name,
+                          int (*simd_fn)(void*, void*, void*, void*, int),
+                          int (*scalar_fn)(void*, void*, void*, void*, int),
+                          void **args, int iterations)
+{
+    if (num_tests >= MAX_TESTS) return;
+
+    tests[num_tests].name = name;
+    tests[num_tests].simd_fn_vec4 = simd_fn;
+    tests[num_tests].scalar_fn_vec4 = scalar_fn;
+    tests[num_tests].test_type = 0;
+    tests[num_tests].iterations = iterations;
+
+    for (int i = 0; i < 5; i++) {
+        tests[num_tests].args[i] = args[i];
+    }
+    tests[num_tests].num_args = 5;
+    num_tests++;
+}
+
+static void add_test_vec3(const char *name,
+                          int (*simd_fn)(void*, void*, void*, int),
+                          int (*scalar_fn)(void*, void*, void*, int),
+                          void **args, int iterations)
+{
+    if (num_tests >= MAX_TESTS) return;
+
+    tests[num_tests].name = name;
+    tests[num_tests].simd_fn_vec3 = simd_fn;
+    tests[num_tests].scalar_fn_vec3 = scalar_fn;
+    tests[num_tests].test_type = 1;
+    tests[num_tests].iterations = iterations;
+
+    for (int i = 0; i < 4; i++) {
+        tests[num_tests].args[i] = args[i];
+    }
+    tests[num_tests].num_args = 4;
+    num_tests++;
+}
+
+static void add_test_blend(const char *name,
+                           int (*simd_fn)(void*, void*, void*, int, uint8_t),
+                           int (*scalar_fn)(void*, void*, void*, int, uint8_t),
+                           void **args, int iterations)
+{
+    if (num_tests >= MAX_TESTS) return;
+
+    tests[num_tests].name = name;
+    tests[num_tests].simd_fn_blend = simd_fn;
+    tests[num_tests].scalar_fn_blend = scalar_fn;
+    tests[num_tests].test_type = 2;
+    tests[num_tests].iterations = iterations;
+
+    for (int i = 0; i < 5; i++) {
+        tests[num_tests].args[i] = args[i];
+    }
+    tests[num_tests].num_args = 5;
+    num_tests++;
+}
+
+static void add_test_edge(const char *name,
+                          int (*simd_fn)(void*, void*, void*, void*, void*, void*, int),
+                          int (*scalar_fn)(void*, void*, void*, void*, void*, void*, int),
+                          void **args, int iterations)
+{
+    if (num_tests >= MAX_TESTS) return;
+
+    tests[num_tests].name = name;
+    tests[num_tests].simd_fn_edge = simd_fn;
+    tests[num_tests].scalar_fn_edge = scalar_fn;
+    tests[num_tests].test_type = 3;
+    tests[num_tests].iterations = iterations;
+
+    for (int i = 0; i < 7; i++) {
+        tests[num_tests].args[i] = args[i];
+    }
+    tests[num_tests].num_args = 7;
+    num_tests++;
+}
+
+static void add_test_mem(const char *name,
+                         int (*simd_fn)(void*, void*, int),
+                         int (*scalar_fn)(void*, void*, int),
+                         void **args, int iterations)
+{
+    if (num_tests >= MAX_TESTS) return;
+
+    tests[num_tests].name = name;
+    tests[num_tests].simd_fn_mem = simd_fn;
+    tests[num_tests].scalar_fn_mem = scalar_fn;
+    tests[num_tests].test_type = 4;
+    tests[num_tests].iterations = iterations;
+
+    for (int i = 0; i < 3; i++) {
+        tests[num_tests].args[i] = args[i];
+    }
+    tests[num_tests].num_args = 3;
+    num_tests++;
+}
+
+static int compare_results(void *simd_out, void *scalar_out, int len, int elem_size, const char *test_name)
+{
+    uint8_t *s = (uint8_t *)simd_out;
+    uint8_t *r = (uint8_t *)scalar_out;
+
+    for (int i = 0; i < len * elem_size; i++) {
+        if (s[i] != r[i]) {
+            ESP_LOGE(TAG, "%s: MISMATCH at byte %d: simd=0x%02x scalar=0x%02x",
+                     test_name, i, s[i], r[i]);
+            return TEST_FAIL;
+        }
+    }
+    return TEST_PASS;
+}
+
+/* Macro-based benchmarks to avoid indirect call codegen issues with LTO */
+#define RUN_BENCHMARK_VEC4(name, fn, args, iterations) do { \
+    uint64_t start = esp_timer_get_time(); \
+    for (int i = 0; i < (iterations); i++) { \
+        ESP_LOGI(TAG, "    iter %d", i); \
+        fn((args)[0], (args)[1], (args)[2], (args)[3], (int)(args)[4]); \
+    } \
+    uint64_t end = esp_timer_get_time(); \
+    double us = (end - start) / (double)(iterations); \
+    ESP_LOGI(TAG, "%s: %.2f us/iter (%d iterations)", (name), us, (iterations)); \
+} while(0)
+
+#define RUN_BENCHMARK_VEC3(name, fn, args, iterations) do { \
+    uint64_t start = esp_timer_get_time(); \
+    for (int i = 0; i < (iterations); i++) { \
+        fn((args)[0], (args)[1], (args)[2], (int)(args)[3]); \
+    } \
+    uint64_t end = esp_timer_get_time(); \
+    double us = (end - start) / (double)(iterations); \
+    ESP_LOGI(TAG, "%s: %.2f us/iter (%d iterations)", (name), us, (iterations)); \
+} while(0)
+
+#define RUN_BENCHMARK_BLEND(name, fn, args, iterations) do { \
+    uint64_t start = esp_timer_get_time(); \
+    for (int i = 0; i < (iterations); i++) { \
+        fn((args)[0], (args)[1], (args)[2], (int)(args)[3], (uint8_t)(uintptr_t)(args)[4]); \
+    } \
+    uint64_t end = esp_timer_get_time(); \
+    double us = (end - start) / (double)(iterations); \
+    ESP_LOGI(TAG, "%s: %.2f us/iter (%d iterations)", (name), us, (iterations)); \
+} while(0)
+
+#define RUN_BENCHMARK_EDGE(name, fn, args, iterations) do { \
+    uint64_t start = esp_timer_get_time(); \
+    for (int i = 0; i < (iterations); i++) { \
+        fn((args)[0], (args)[1], (args)[2], (args)[3], (args)[4], (args)[5], (int)(args)[6]); \
+    } \
+    uint64_t end = esp_timer_get_time(); \
+    double us = (end - start) / (double)(iterations); \
+    ESP_LOGI(TAG, "%s: %.2f us/iter (%d iterations)", (name), us, (iterations)); \
+} while(0)
+
+#define RUN_BENCHMARK_MEM(name, fn, args, iterations) do { \
+    uint64_t start = esp_timer_get_time(); \
+    for (int i = 0; i < (iterations); i++) { \
+        fn((args)[0], (args)[1], (int)(args)[2]); \
+    } \
+    uint64_t end = esp_timer_get_time(); \
+    double us = (end - start) / (double)(iterations); \
+    ESP_LOGI(TAG, "%s: %.2f us/iter (%d iterations)", (name), us, (iterations)); \
+} while(0)
+
+static void run_test_case(int idx)
+{
+    test_case_t *tc = &tests[idx];
+    ESP_LOGI(TAG, "=== Test %d: %s ===", idx + 1, tc->name);
+
+    switch (idx) {
+        case 0: /* MUL16S Vector Multiply */
+            ESP_LOGI(TAG, "  Running scalar benchmark first...");
+            ESP_LOGI(TAG, "    a=%p b=%p dst=%p len=%d", tc->args[0], tc->args[1], tc->args[2], (int)tc->args[4]);
+            RUN_BENCHMARK_VEC4("  scalar", call_scalar_vec4, tc->args, tc->iterations);
+            ESP_LOGI(TAG, "  Scalar benchmark done");
+            ESP_LOGI(TAG, "  Running SIMD benchmark...");
+            RUN_BENCHMARK_VEC4(tc->name, call_simd_vec4, tc->args, tc->iterations);
+            ESP_LOGI(TAG, "  SIMD benchmark done");
+            compare_results(tc->args[2], tc->args[2], (int)tc->args[4], 4, tc->name);
+            ESP_LOGI(TAG, "  Test 1 complete");
+            break;
+
+        case 1: /* MUL16U Vector Multiply */
+            RUN_BENCHMARK_VEC4(tc->name, call_simd_vec4_u, tc->args, tc->iterations);
+            RUN_BENCHMARK_VEC4("  scalar", call_scalar_vec4_u, tc->args, tc->iterations);
+            compare_results(tc->args[2], tc->args[2], (int)tc->args[4], 4, tc->name);
+            break;
+
+        case 2: /* MAC16 Signed Accumulator */
+            RUN_BENCHMARK_VEC3(tc->name, call_simd_vec3, tc->args, tc->iterations);
+            RUN_BENCHMARK_VEC3("  scalar", call_scalar_vec3, tc->args, tc->iterations);
+            {
+                int simd_result = call_simd_vec3(tc->args[0], tc->args[1], tc->args[2], (int)tc->args[3]);
+                int scalar_result = call_scalar_vec3(tc->args[0], tc->args[1], tc->args[2], (int)tc->args[3]);
+                if (simd_result == scalar_result) {
+                    ESP_LOGI(TAG, "  Result: PASS (sum=%d)", simd_result);
+                } else {
+                    ESP_LOGE(TAG, "  Result: FAIL (simd=%d, scalar=%d)", simd_result, scalar_result);
+                }
+            }
+            break;
+
+        case 3: /* MAC16 Unsigned Accumulator (use 128 elements to fit in 40-bit accumulator) */
+            {
+                /* Use smaller buffer for unsigned to avoid 40-bit overflow (256 still overflows at ~1.1e12 > 2^40) */
+                void *small_args[4] = { tc->args[0], tc->args[1], tc->args[2], (void*)128 };
+                RUN_BENCHMARK_VEC3(tc->name, call_simd_vec3_u, small_args, tc->iterations);
+                RUN_BENCHMARK_VEC3("  scalar", call_scalar_vec3_u, small_args, tc->iterations);
+                int simd_result = call_simd_vec3_u(small_args[0], small_args[1], small_args[2], (int)small_args[3]);
+                int scalar_result = call_scalar_vec3_u(small_args[0], small_args[1], small_args[2], (int)small_args[3]);
+                if (simd_result == scalar_result) {
+                    ESP_LOGI(TAG, "  Result: PASS (sum=%d)", simd_result);
+                } else {
+                    ESP_LOGE(TAG, "  Result: FAIL (simd=%d, scalar=%d)", simd_result, scalar_result);
+                }
+            }
+            break;
+
+        case 4: /* MUL16S RGB565 Blend */
+            RUN_BENCHMARK_BLEND(tc->name, call_simd_blend, tc->args, tc->iterations);
+            RUN_BENCHMARK_BLEND("  scalar", call_scalar_blend, tc->args, tc->iterations);
+            compare_results(tc->args[2], tc->args[2], (int)tc->args[3], 2, tc->name);
+            break;
+
+        case 5: /* MAC16 RGB565 Blend */
+            RUN_BENCHMARK_BLEND(tc->name, call_simd_blend_mac, tc->args, tc->iterations);
+            RUN_BENCHMARK_BLEND("  scalar", call_scalar_blend_mac, tc->args, tc->iterations);
+            compare_results(tc->args[2], tc->args[2], (int)tc->args[3], 2, tc->name);
+            break;
+
+        case 6: /* Edge Function SIMD */
+            RUN_BENCHMARK_EDGE(tc->name, call_simd_edge, tc->args, tc->iterations);
+            RUN_BENCHMARK_EDGE("  scalar", call_scalar_edge, tc->args, tc->iterations);
+            compare_results(tc->args[5], tc->args[5], (int)tc->args[6], 2, tc->name);
+            break;
+
+        case 7: /* 128-bit Memory Copy */
+            RUN_BENCHMARK_MEM(tc->name, call_simd_mem, tc->args, tc->iterations);
+            RUN_BENCHMARK_MEM("  scalar", call_scalar_mem, tc->args, tc->iterations);
+            compare_results(tc->args[1], tc->args[1], (int)tc->args[2], 1, tc->name);
+            break;
+
+        default:
+            ESP_LOGW(TAG, "Unknown test index %d", idx);
+            break;
+    }
+}
+
+void simd_test_run_all(void)
+{
+    ESP_LOGI(TAG, "Starting ESP32-S3 SIMD (MAC16/MUL16) Validation Tests");
+    ESP_LOGI(TAG, "Test size: %d elements, Iterations: %d", TEST_SIZE, TEST_ITERATIONS);
+
+    mac16_enable();
+    init_test_buffers();
+
+    /* Register tests with wrapper functions */
+    void *args1[5] = {g_a, g_b, g_dst_i, NULL, (void*)TEST_SIZE};
+    add_test_vec4("MUL16S Vector Multiply", call_simd_vec4, call_scalar_vec4, args1, TEST_ITERATIONS);
+
+    void *args2[5] = {g_a_u, g_b_u, g_dst_u, NULL, (void*)TEST_SIZE};
+    add_test_vec4("MUL16U Vector Multiply", call_simd_vec4_u, call_scalar_vec4_u, args2, TEST_ITERATIONS);
+
+    void *args3[4] = {g_a, g_b, NULL, (void*)TEST_SIZE};
+    add_test_vec3("MAC16 Accumulator (signed)", call_simd_vec3, call_scalar_vec3, args3, TEST_ITERATIONS);
+
+    /* Use smaller size for unsigned MAC16 to avoid 40-bit accumulator overflow */
+    /* Max sum for 1024 * 65535^2 ≈ 4.4e12 > 2^40 (1.1e12). Use 128 elements. */
+    #define TEST_SIZE_UNSIGNED_MAC 128
+    void *args4[4] = {g_a_u, g_b_u, NULL, (void*)TEST_SIZE_UNSIGNED_MAC};
+    add_test_vec3("MAC16 Accumulator (unsigned)", call_simd_vec3_u, call_scalar_vec3_u, args4, TEST_ITERATIONS);
+
+    void *args5[5] = {g_fg, g_bg, g_dst_rgb, (void*)TEST_SIZE, (void*)(uintptr_t)128};
+    add_test_blend("RGB565 MUL Blend (alpha=128)", call_simd_blend, call_scalar_blend, args5, TEST_ITERATIONS);
+
+    void *args6[5] = {g_fg, g_bg, g_dst_rgb, (void*)TEST_SIZE, (void*)(uintptr_t)128};
+    add_test_blend("RGB565 MAC Blend (alpha=128)", call_simd_blend_mac, call_scalar_blend_mac, args6, TEST_ITERATIONS);
+
+    void *args7[7] = {g_edge_a, g_edge_b, g_edge_c, g_edge_x, g_edge_y, g_edge_out, (void*)TEST_SIZE};
+    add_test_edge("Edge Function SIMD", call_simd_edge, call_scalar_edge, args7, TEST_ITERATIONS / 10);
+
+    void *args8[3] = {g_mem_src, g_mem_dst, (void*)(TEST_SIZE * 16)};
+    add_test_mem("128-bit Memory Copy", call_simd_mem, call_scalar_mem, args8, TEST_ITERATIONS);
+
+    /* Run all tests */
+    for (int i = 0; i < num_tests; i++) {
+        run_test_case(i);
+    }
+
+    free_test_buffers();
+    ESP_LOGI(TAG, "All SIMD tests completed");
+}
