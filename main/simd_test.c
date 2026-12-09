@@ -49,6 +49,7 @@ extern int test_rgb565_mul_blend(uint16_t *fg, uint16_t *bg, uint16_t *dst, int 
 extern int test_rgb565_mac_blend(uint16_t *fg, uint16_t *bg, uint16_t *dst, int len, uint8_t alpha);
 extern int test_edge_function_simd(float *a, float *b, float *c, float *x, float *y, int16_t *out, int count);
 extern int test_memcpy_128(void *src, void *dst, int len);
+extern void pie_fill_span16(uint16_t *dst, uint16_t color, int count);
 
 /* -------------------------------------------------------------------------- */
 /* Scalar Reference Implementations                                           */
@@ -141,6 +142,139 @@ static int scalar_memcpy_128(void *src, void *dst, int len)
         d[i] = s[i];
     }
     return 0;
+}
+
+/* -------------------------------------------------------------------------- */
+/* pie_fill_span16: scalar reference + correctness test                       */
+/* -------------------------------------------------------------------------- */
+/* Scalar reference for the PIE span fill. Used to validate the assembly      */
+/* routine pixel-for-pixel.                                                   */
+static void scalar_fill_span16(uint16_t *dst, uint16_t color, int count)
+{
+    for (int i = 0; i < count; i++) {
+        dst[i] = color;
+    }
+}
+
+static void pie_fill_span16_test(void)
+{
+    ESP_LOGI(TAG, "=== pie_fill_span16 PIE vs scalar correctness test ===");
+
+    /* 16-byte aligned backing buffers; offsets are byte-offsets from the     */
+    /* 16-byte boundary but always 2-byte aligned (uint16_t* can only be 2-   */
+    /* byte aligned at minimum; an odd-aligned dst would fault on s16i).      */
+    #define PIE_TEST_BUF 256
+    #define PIE_TEST_COLOR 0xF800u   /* pre-swapped RGB565 red */
+    static uint16_t buf_pie[PIE_TEST_BUF] __attribute__((aligned(16)));
+    static uint16_t buf_ref[PIE_TEST_BUF] __attribute__((aligned(16)));
+
+    int counts[] = {0, 1, 2, 7, 8, 9, 15, 16, 17};
+    int num_counts = sizeof(counts) / sizeof(counts[0]);
+    int offsets[] = {0, 2, 4, 6, 8, 10, 12, 14}; /* bytes, 2-byte aligned */
+    int num_offsets = sizeof(offsets) / sizeof(offsets[0]);
+
+    int fail = 0;
+    for (int oi = 0; oi < num_offsets && !fail; oi++) {
+        int base = offsets[oi] / 2;
+        for (int ci = 0; ci < num_counts && !fail; ci++) {
+            int count = counts[ci];
+            if (base + count > PIE_TEST_BUF) {
+                continue;
+            }
+
+            /* Fill both buffers with a sentinel so we can detect over/under-writes. */
+            for (int i = 0; i < PIE_TEST_BUF - base; i++) {
+                buf_pie[base + i] = 0xDEADu;
+                buf_ref[base + i] = 0xDEADu;
+            }
+
+            pie_fill_span16(buf_pie + base, (uint16_t)PIE_TEST_COLOR, count);
+            scalar_fill_span16(buf_ref + base, (uint16_t)PIE_TEST_COLOR, count);
+
+            /* Compare the written span pixel-for-pixel. */
+            for (int i = 0; i < count; i++) {
+                if (buf_pie[base + i] != buf_ref[base + i]) {
+                    ESP_LOGE(TAG, "MISMATCH offset=%d count=%d idx=%d: pie=0x%04x ref=0x%04x",
+                             offsets[oi], count, i, buf_pie[base + i], buf_ref[base + i]);
+                    fail = 1;
+                    break;
+                }
+            }
+            if (fail) break;
+
+            /* Verify pixels just past the span were not modified (no over-write). */
+            int probe = (count < (PIE_TEST_BUF - base)) ? count : 0;
+            if (probe > 0 && buf_pie[base + probe] != 0xDEADu) {
+                ESP_LOGE(TAG, "OVERWRITE offset=%d count=%d idx=%d: pie=0x%04x expected 0xDEAD",
+                         offsets[oi], count, probe, buf_pie[base + probe]);
+                fail = 1;
+                break;
+            }
+        }
+    }
+
+    if (!fail) {
+        ESP_LOGI(TAG, "pie_fill_span16: PASS (%d counts x %d alignments)", num_counts, num_offsets);
+    } else {
+        ESP_LOGE(TAG, "pie_fill_span16: FAIL");
+    }
+
+    /* ------------------------------------------------------------------ */
+    /* Benchmark: PIE vs scalar, timing outside the loop, no logging inside. */
+    /* ------------------------------------------------------------------ */
+    {
+        #define PIE_BENCH_COUNT 1024
+        #define PIE_BENCH_ITERS 200
+        static uint16_t bench_pie[PIE_BENCH_COUNT] __attribute__((aligned(16)));
+        static uint16_t bench_ref[PIE_BENCH_COUNT] __attribute__((aligned(16)));
+        uint64_t start, end;
+        double us_pie, us_scalar;
+        /* Volatile color prevents the compiler from constant-folding the scalar loop. */
+        volatile uint16_t bench_color = (uint16_t)PIE_TEST_COLOR;
+
+        start = esp_timer_get_time();
+        for (int i = 0; i < PIE_BENCH_ITERS; i++) {
+            pie_fill_span16(bench_pie, bench_color, PIE_BENCH_COUNT);
+        }
+        asm volatile("" : : : "memory");
+        end = esp_timer_get_time();
+        us_pie = (double)(end - start) / (double)PIE_BENCH_ITERS;
+
+        start = esp_timer_get_time();
+        for (int i = 0; i < PIE_BENCH_ITERS; i++) {
+            scalar_fill_span16(bench_ref, bench_color, PIE_BENCH_COUNT);
+        }
+        asm volatile("" : : : "memory");
+        end = esp_timer_get_time();
+        us_scalar = (double)(end - start) / (double)PIE_BENCH_ITERS;
+
+        ESP_LOGI(TAG, "pie_fill_span16 benchmark (count=%d, iters=%d):",
+                 PIE_BENCH_COUNT, PIE_BENCH_ITERS);
+        ESP_LOGI(TAG, "  PIE : %.2f us/iter", us_pie);
+        ESP_LOGI(TAG, "  scalar: %.2f us/iter", us_scalar);
+        if (us_scalar > 0) {
+            ESP_LOGI(TAG, "  ratio: %.2fx (PIE/scalar; <1 is faster)", us_pie / us_scalar);
+        } else {
+            ESP_LOGW(TAG, "  scalar time is zero; ratio not meaningful");
+        }
+        /* Volatile sink read prevents dead-code elimination of the timed writes. */
+        volatile uint16_t sink = bench_pie[0] + bench_ref[0];
+        (void)sink;
+        /* Sanity: benchmark results must match the reference. */
+        for (int i = 0; i < PIE_BENCH_COUNT; i++) {
+            if (bench_pie[i] != bench_ref[i]) {
+                ESP_LOGE(TAG, "pie_fill_span16 benchmark mismatch at %d", i);
+                fail = 1;
+                break;
+            }
+        }
+    }
+
+    if (!fail) {
+        ESP_LOGI(TAG, "pie_fill_span16: ALL PASS");
+    } else {
+        ESP_LOGE(TAG, "pie_fill_span16: FAIL");
+    }
 }
 
 /* -------------------------------------------------------------------------- */
@@ -606,6 +740,9 @@ void simd_test_run_all(void)
     for (int i = 0; i < num_tests; i++) {
         run_test_case(i);
     }
+
+    /* pie_fill_span16 standalone PIE-vs-scalar correctness + benchmark test */
+    pie_fill_span16_test();
 
     free_test_buffers();
     ESP_LOGI(TAG, "All SIMD tests completed");

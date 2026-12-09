@@ -9,6 +9,7 @@ idf_component_register(
         "greedy_meshing.c"
         "simd_test.c"
         "simd_routines.S"
+        "pie_fill_span16.S"
     INCLUDE_DIRS "."
     REQUIRES
         esp_driver_spi

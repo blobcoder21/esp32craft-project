@@ -168,11 +168,9 @@ test_mac16_unsigned_accumulator:
     /* a2=a, a3=b, a4=n */
     beqz    a4, 50f
 
-    /* Initialize MAC16 accumulator ACCHI then ACCLO to 0 (order matters on some Xtensa cores) */
+    /* Initialize MAC16 accumulator ACCLO to 0 */
     movi.n  a6, 0
-    wsr.acchi a6            /* Clear high 8 bits first */
-    wsr.acclo a6            /* Clear low 32 bits second */
-    rsync                   /* Ensure writes complete before MAC operations */
+    wsr.acclo a6            /* Clear low 32 bits */
 
     mov     a5, a4          /* loop counter */
     mov     a6, a2          /* src a */
@@ -337,8 +335,8 @@ test_rgb565_mac_blend:
     .type test_edge_function_simd, @function
     .align 4
 test_edge_function_simd:
-    entry   a1, 16          /* allocate 16 bytes stack frame for 4 callee-saved regs */
-    /* a2=a, a3=b, a4=c, a5=x, a6=y, a7=out, count on stack at a1+20 */
+    entry   a1, 32          /* allocate 32 bytes stack frame for 4 callee-saved regs */
+    /* a2=a, a3=b, a4=c, a5=x, a6=y, a7=out, count on stack at a1+32 */
 
     /* Save callee-saved registers we'll use (a8-a11) at a1+4..a1+16 */
     s32i    a8, a1, 4
@@ -346,8 +344,8 @@ test_edge_function_simd:
     s32i    a10, a1, 12
     s32i    a11, a1, 16
 
-    /* Load count from stack (7th argument) at a1 + 20 */
-    l32i    a8, a1, 20      /* load count from stack (7th argument) */
+    /* Load count from stack (7th argument) at a1 + 32 */
+    l32i    a8, a1, 32      /* load count from stack (7th argument) */
     beqz    a8, 50f         /* if count == 0 */
 
     /* Hardcoded coefficients: a=1, b=1, c=-100 */
