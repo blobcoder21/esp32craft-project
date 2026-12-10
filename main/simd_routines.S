@@ -285,10 +285,17 @@ test_rgb565_mul_blend:
 /* -------------------------------------------------------------------------- */
 /**
  * @brief RGB565 alpha blend using MAC16 accumulator for component math
- * Arguments: a2=fg (uint16_t*), a3=bg (uint16_t*), a4=dst (uint16_t*), a5=alpha, a6=len
+ * Arguments (per Xtensa calling convention): a2=fg, a3=bg, a4=dst, a5=len, a6=alpha (0-255)
  * Returns: 0 on success
  * Uses only caller-saved registers: a2-a7, a12-a15
- * Simplified: just copy fg to dst for now to verify call works
+ * Register allocation:
+ *   a12 = loop counter (len)
+ *   a13 = fg ptr
+ *   a14 = bg ptr
+ *   a15 = dst ptr
+ *   a6 = alpha (preserved from arg)
+ *   a7 = inv_alpha
+ * Uses MAC16 umul.aa.ll for unsigned multiply-accumulate per component
  * Uses entry a1, 0 for proper windowed ABI (leaf function, no stack frame)
  */
     .global test_rgb565_mac_blend
@@ -296,19 +303,87 @@ test_rgb565_mul_blend:
     .align 4
 test_rgb565_mac_blend:
     entry   a1, 0           /* leaf function, no stack frame, but windowed ABI */
-    /* a2=fg, a3=bg, a4=dst, a5=alpha (0-255), a6=len */
-    beqz    a6, 50f
+    /* a2=fg, a3=bg, a4=dst, a5=len, a6=alpha (0-255) */
+    beqz    a5, 50f         /* len == 0 */
 
-    mov     a12, a6         /* loop counter */
-    mov     a13, a2         /* fg */
-    mov     a14, a4         /* dst */
+    /* Save original registers before modifying */
+    mov     a12, a5         /* loop counter = len */
+    mov     a13, a2         /* fg ptr */
+    mov     a14, a3         /* bg ptr */
+    mov     a15, a4         /* dst ptr */
+    /* a6 = alpha (already in correct register) */
+    movi    a7, 255
+    sub     a7, a7, a6      /* a7 = inv_alpha */
 
-10: /* loop - simple copy for testing */
+10: /* loop */
     l16ui   a2, a13, 0      /* load fg pixel */
-    s16i    a2, a14, 0      /* store to dst */
+    l16ui   a3, a14, 0      /* load bg pixel */
+
+    /* Extract R components (5 bits at bit 11) */
+    extui   a4, a2, 11, 5   /* fg R */
+    extui   a5, a3, 11, 5   /* bg R */
+
+    /* Clear MAC16 accumulator for R */
+    movi.n  a8, 0
+    wsr.acclo a8            /* Clear ACCLO */
+    wsr.acchi a8            /* Clear ACCHI */
+    rsync                   /* Ensure writes complete before first umul */
+
+    mul.aa.ll a4, a6       /* fg_R * alpha -> accumulator (signed MAC16) */
+    mul.aa.ll a5, a7       /* bg_R * inv_alpha -> accumulator */
+    rsync                   /* Ensure MAC16 ops complete before read */
+    rsr.acclo a4            /* Read accumulated result */
+    srli    a4, a4, 8       /* Divide by 256 */
+    extui   a4, a4, 0, 5    /* Clamp to 5 bits -> a4 = R */
+
+    /* Extract G components (6 bits at bit 5) - reload pixels */
+    l16ui   a2, a13, 0      /* reload fg pixel */
+    l16ui   a3, a14, 0      /* reload bg pixel */
+    extui   a2, a2, 5, 6    /* fg G */
+    extui   a3, a3, 5, 6    /* bg G */
+
+    /* Clear MAC16 accumulator for G */
+    movi.n  a8, 0
+    wsr.acclo a8
+    wsr.acchi a8
+    rsync
+
+    mul.aa.ll a2, a6       /* fg_G * alpha (signed MAC16) */
+    mul.aa.ll a3, a7       /* bg_G * inv_alpha */
+    rsync                   /* Ensure MAC16 ops complete before read */
+    rsr.acclo a2            /* Read accumulated result */
+    srli    a2, a2, 8
+    extui   a2, a2, 0, 6    /* Clamp to 6 bits -> a2 = G */
+
+    /* Extract B components (5 bits at bit 0) - reload pixels */
+    l16ui   a3, a13, 0      /* reload fg pixel */
+    l16ui   a5, a14, 0      /* reload bg pixel */
+    extui   a3, a3, 0, 5    /* fg B */
+    extui   a5, a5, 0, 5    /* bg B */
+
+    /* Clear MAC16 accumulator for B */
+    movi.n  a8, 0
+    wsr.acclo a8
+    wsr.acchi a8
+    rsync
+
+    mul.aa.ll a3, a6       /* fg_B * alpha (signed MAC16) */
+    mul.aa.ll a5, a7       /* bg_B * inv_alpha */
+    rsync                   /* Ensure MAC16 ops complete before read */
+    rsr.acclo a3            /* Read accumulated result */
+    srli    a3, a3, 8
+    extui   a3, a3, 0, 5    /* Clamp to 5 bits -> a3 = B */
+
+    /* Pack RGB565: R<<11 | G<<5 | B */
+    slli    a4, a4, 11
+    slli    a2, a2, 5
+    or      a4, a4, a2
+    or      a4, a4, a3
+    s16i    a4, a15, 0      /* store result */
 
     addi    a13, a13, 2
     addi    a14, a14, 2
+    addi    a15, a15, 2
     addi    a12, a12, -1
     bnez    a12, 10b
 
@@ -367,10 +442,10 @@ test_edge_function_simd:
     add     a2, a2, a3      /* x + y */
     add     a2, a2, a14     /* x + y - 100 */
 
-    /* Result: 1 if >= 0, else 0 */
-    movi.n  a3, 0
-    bgez    a2, 20f         /* if x+y-100 >= 0 */
-    movi.n  a3, 1
+    /* Result: 1 if >= 0 (outside), 0 if < 0 (inside) */
+    movi.n  a3, 0           /* default = 0 (inside) */
+    bgez    a2, 20f         /* if x+y-100 >= 0 (outside or on edge) */
+    movi.n  a3, 1           /* outside = 1 */
 20:
     s16i    a3, a10, 0      /* store result (int16) */
 
