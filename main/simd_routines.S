@@ -9,17 +9,19 @@
  *   mul16s rd, rs1, rs2    - signed 16x16 -> 32 multiply
  *   mul16u rd, rs1, rs2    - unsigned 16x16 -> 32 multiply
  *   mula.aa.ll rs1, rs2    - signed multiply-accumulate low*low -> M0/M1
- *   umul.aa.ll rs1, rs2    - unsigned multiply-accumulate low*low -> M0/M1
+ *   umul.aa.ll rs1, rs2    - unsigned multiply (NOT accumulate; overwrites ACC)
  *   wsr.m0 rs / rsr.m0 rd  - write/read MAC16 accumulator (low 32 bits)
  *   wsr.m1 rs / rsr.m1 rd  - write/read MAC16 accumulator (high 8 bits)
  *
  * Xtensa Windowed Calling Convention (used by ESP-IDF):
  *   Arguments: a2, a3, a4, a5, a6, a7 (first 6 args)
  *   Return value: a2
- *   Caller-saved: a2-a7, a12-a15
- *   Callee-saved: a8-a11 (must preserve if used)
- *   Called via call8/call12, return via retw/retw.n
- *   Leaf functions: no 'entry' needed if no stack frame, use 'retw.n' to return
+ *   No callee-saved registers: the register window preserves the caller's regs,
+ *   so a2-a15 are all free scratch after 'entry'. a0 (return addr) and a1 (sp)
+ *   must NOT be modified.
+ *   Every function needs 'entry a1, N' with N >= 16 (multiple of 16): the frame
+ *   holds the window-spill area, a zero-size frame overlaps the caller's data.
+ *   Return via retw/retw.n
  *
  * Immediate values: use movi.n for -32..31, movi for -2048..2047
  * Register names: a0-a15 (not numeric)
@@ -37,14 +39,14 @@
  * @brief Vector multiply using mul16s - matches GCC codegen pattern
  * Arguments: a2=a (short*), a3=b (short*), a4=dst (int*), a5=len
  * Returns: 0 on success
- * Uses only caller-saved registers: a2-a7, a12-a15 (a2,a3,a4,a5 modified)
- * Uses entry a1, 0 for proper windowed ABI (leaf function, no stack frame)
+ * Scratch: a2-a15 (windowed ABI) (a2,a3,a4,a5 modified)
+ * Uses entry a1, 16 (16 bytes is the minimum frame; 0 aliases the caller's frame)
  */
     .global test_mul16s_vector
     .type test_mul16s_vector, @function
     .align 4
 test_mul16s_vector:
-    entry   a1, 0           /* leaf function, no stack frame, but windowed ABI */
+    entry   a1, 16          /* min frame: window-spill area must not alias caller */
     /* a2=a, a3=b, a4=dst, a5=len */
     beqz    a5, 50f         /* if len == 0, return */
 
@@ -71,14 +73,14 @@ test_mul16s_vector:
  * @brief Vector multiply using mul16u (unsigned, result >> 16)
  * Arguments: a2=a (uint16_t*), a3=b (uint16_t*), a4=dst (uint16_t*), a5=len
  * Returns: 0 on success
- * Uses only caller-saved registers: a2-a7, a12-a15
- * Uses entry a1, 0 for proper windowed ABI (leaf function, no stack frame)
+ * Scratch: a2-a15 (windowed ABI)
+ * Uses entry a1, 16 (16 bytes is the minimum frame; 0 aliases the caller's frame)
  */
     .global test_mul16u_scalar
     .type test_mul16u_scalar, @function
     .align 4
 test_mul16u_scalar:
-    entry   a1, 0           /* leaf function, no stack frame, but windowed ABI */
+    entry   a1, 16          /* min frame: window-spill area must not alias caller */
     /* a2=a, a3=b, a4=dst, a5=len */
     beqz    a5, 50f
 
@@ -111,15 +113,15 @@ test_mul16u_scalar:
  * @brief MAC16 signed multiply-accumulate using mula.aa.ll
  * Arguments: a2=a (short*), a3=b (short*), a4=n
  * Returns: accumulated sum in a2
- * Uses only caller-saved registers: a2-a7, a12-a15
- * Uses entry a1, 0 for proper windowed ABI (leaf function, no stack frame)
+ * Scratch: a2-a15 (windowed ABI)
+ * Uses entry a1, 16 (16 bytes is the minimum frame; 0 aliases the caller's frame)
  * Note: MAC16 accumulator register is ACCLO (not M0) - use wsr.acclo/rsr.acclo
  */
     .global test_mac16_accumulator
     .type test_mac16_accumulator, @function
     .align 4
 test_mac16_accumulator:
-    entry   a1, 0           /* leaf function, no stack frame, but windowed ABI */
+    entry   a1, 16          /* min frame: window-spill area must not alias caller */
     /* a2=a, a3=b, a4=n */
     beqz    a4, 50f
 
@@ -152,42 +154,36 @@ test_mac16_accumulator:
 /* Test 4: MAC16 Accumulator (unsigned)                                      */
 /* -------------------------------------------------------------------------- */
 /**
- * @brief MAC16 unsigned multiply-accumulate using umul.aa.ll
+ * @brief Unsigned multiply-accumulate via mul16u + add (MAC16 has no unsigned MULA)
  * Arguments: a2=a (uint16_t*), a3=b (uint16_t*), a4=n
  * Returns: accumulated sum (lower 32 bits) in a2
- * Uses only caller-saved registers: a2-a7, a12-a15
- * Uses entry a1, 0 for proper windowed ABI (leaf function, no stack frame)
- * Note: MAC16 accumulator is 40-bit (ACCHI:ACCL0). Clear ACCHI first, then ACCLO,
- * and add rsync to ensure writes complete before first umul.
+ * Scratch: a2-a15 (windowed ABI)
+ * Uses entry a1, 16 (16 bytes is the minimum frame; 0 aliases the caller's frame)
  */
     .global test_mac16_unsigned_accumulator
     .type test_mac16_unsigned_accumulator, @function
     .align 4
 test_mac16_unsigned_accumulator:
-    entry   a1, 0           /* leaf function, no stack frame, but windowed ABI */
-    /* a2=a, a3=b, a4=n */
+    entry   a1, 16          /* min frame: window-spill area must not alias caller */
+    /* a2=a, a3=b, a4=n. MAC16 has no unsigned multiply-ACCUMULATE (umul.aa.*
+     * overwrites ACC), so use mul16u + add; wraps mod 2^32 like (int)sum. */
     beqz    a4, 50f
 
-    /* Initialize MAC16 accumulator ACCLO to 0 */
-    movi.n  a6, 0
-    wsr.acclo a6            /* Clear low 32 bits */
-
-    mov     a5, a4          /* loop counter */
+    movi.n  a5, 0           /* sum */
     mov     a6, a2          /* src a */
     mov     a7, a3          /* src b */
 
 10: /* loop */
-    l16ui   a12, a6, 0      /* load unsigned 16-bit from a */
-    l16ui   a13, a7, 0      /* load unsigned 16-bit from b */
-    umul.aa.ll a12, a13     /* unsigned multiply-accumulate low*low -> ACCHI:ACCL0 */
-
+    l16ui   a8, a6, 0
+    l16ui   a9, a7, 0
+    mul16u  a8, a8, a9
+    add     a5, a5, a8
     addi    a6, a6, 2
     addi    a7, a7, 2
-    addi    a5, a5, -1
-    bnez    a5, 10b
+    addi    a4, a4, -1
+    bnez    a4, 10b
 
-    /* Read result from MAC16 accumulator */
-    rsr.acclo a2            /* low 32 bits of accumulator (matches scalar's sum & 0xFFFFFFFF) */
+    mov     a2, a5
     retw.n
 50:
     movi.n  a2, 0
@@ -200,7 +196,7 @@ test_mac16_unsigned_accumulator:
  * @brief RGB565 alpha blend using mul16u for component multiplication
  * Arguments (per Xtensa calling convention): a2=fg, a3=bg, a4=dst, a5=len, a6=alpha
  * Returns: 0 on success
- * Uses only caller-saved registers: a2-a7, a12-a15
+ * Scratch: a2-a15 (windowed ABI)
  * Register allocation:
  *   a12 = loop counter (len)
  *   a13 = fg ptr
@@ -208,13 +204,13 @@ test_mac16_unsigned_accumulator:
  *   a15 = dst ptr
  *   a6 = alpha (preserved from arg)
  *   a7 = inv_alpha
- * Uses entry a1, 0 for proper windowed ABI (leaf function, no stack frame)
+ * Uses entry a1, 16 (16 bytes is the minimum frame; 0 aliases the caller's frame)
  */
     .global test_rgb565_mul_blend
     .type test_rgb565_mul_blend, @function
     .align 4
 test_rgb565_mul_blend:
-    entry   a1, 0           /* leaf function, no stack frame, but windowed ABI */
+    entry   a1, 16          /* min frame: window-spill area must not alias caller */
     /* a2=fg, a3=bg, a4=dst, a5=len, a6=alpha (0-255) */
     beqz    a5, 50f         /* len == 0 */
 
@@ -287,7 +283,7 @@ test_rgb565_mul_blend:
  * @brief RGB565 alpha blend using MAC16 accumulator for component math
  * Arguments (per Xtensa calling convention): a2=fg, a3=bg, a4=dst, a5=len, a6=alpha (0-255)
  * Returns: 0 on success
- * Uses only caller-saved registers: a2-a7, a12-a15
+ * Scratch: a2-a15 (windowed ABI)
  * Register allocation:
  *   a12 = loop counter (len)
  *   a13 = fg ptr
@@ -295,14 +291,14 @@ test_rgb565_mul_blend:
  *   a15 = dst ptr
  *   a6 = alpha (preserved from arg)
  *   a7 = inv_alpha
- * Uses MAC16 umul.aa.ll for unsigned multiply-accumulate per component
- * Uses entry a1, 0 for proper windowed ABI (leaf function, no stack frame)
+ * Uses MAC16 mul.aa.ll (first product) + mula.aa.ll (accumulate second product)
+ * Uses entry a1, 16 (16 bytes is the minimum frame; 0 aliases the caller's frame)
  */
     .global test_rgb565_mac_blend
     .type test_rgb565_mac_blend, @function
     .align 4
 test_rgb565_mac_blend:
-    entry   a1, 0           /* leaf function, no stack frame, but windowed ABI */
+    entry   a1, 16          /* min frame: window-spill area must not alias caller */
     /* a2=fg, a3=bg, a4=dst, a5=len, a6=alpha (0-255) */
     beqz    a5, 50f         /* len == 0 */
 
@@ -330,7 +326,7 @@ test_rgb565_mac_blend:
     rsync                   /* Ensure writes complete before first umul */
 
     mul.aa.ll a4, a6       /* fg_R * alpha -> accumulator (signed MAC16) */
-    mul.aa.ll a5, a7       /* bg_R * inv_alpha -> accumulator */
+    mula.aa.ll a5, a7       /* bg_R * inv_alpha -> accumulator */
     rsync                   /* Ensure MAC16 ops complete before read */
     rsr.acclo a4            /* Read accumulated result */
     srli    a4, a4, 8       /* Divide by 256 */
@@ -349,7 +345,7 @@ test_rgb565_mac_blend:
     rsync
 
     mul.aa.ll a2, a6       /* fg_G * alpha (signed MAC16) */
-    mul.aa.ll a3, a7       /* bg_G * inv_alpha */
+    mula.aa.ll a3, a7       /* bg_G * inv_alpha */
     rsync                   /* Ensure MAC16 ops complete before read */
     rsr.acclo a2            /* Read accumulated result */
     srli    a2, a2, 8
@@ -368,7 +364,7 @@ test_rgb565_mac_blend:
     rsync
 
     mul.aa.ll a3, a6       /* fg_B * alpha (signed MAC16) */
-    mul.aa.ll a5, a7       /* bg_B * inv_alpha */
+    mula.aa.ll a5, a7       /* bg_B * inv_alpha */
     rsync                   /* Ensure MAC16 ops complete before read */
     rsr.acclo a3            /* Read accumulated result */
     srli    a3, a3, 8
@@ -472,14 +468,14 @@ test_edge_function_simd:
  * @brief 128-bit aligned memory copy using 32-bit loads/stores
  * Arguments: a2=src, a3=dst, a4=len (bytes)
  * Returns: 0 on success
- * Uses only caller-saved registers: a2-a7, a12-a15
- * Uses entry a1, 0 for proper windowed ABI (leaf function, no stack frame)
+ * Scratch: a2-a15 (windowed ABI)
+ * Uses entry a1, 16 (16 bytes is the minimum frame; 0 aliases the caller's frame)
  */
     .global test_memcpy_128
     .type test_memcpy_128, @function
     .align 4
 test_memcpy_128:
-    entry   a1, 0           /* leaf function, no stack frame, but windowed ABI */
+    entry   a1, 16          /* min frame: window-spill area must not alias caller */
     /* a2=src, a3=dst, a4=len */
     beqz    a4, 50f
 
