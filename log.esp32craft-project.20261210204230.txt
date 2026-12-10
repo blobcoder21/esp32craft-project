@@ -1,0 +1,2354 @@
+ESP-ROM:esp32s3-20210327
+Build:Mar 27 2021
+rst:0x15 (USB_UART_CHIP_RESET),boot:0x8 (SPI_FAST_FLASH_BOOT)
+Saved PC:0x40041a79
+--- 0x40041a79: ets_delay_us in ROM
+SPIWP:0xee
+mode:DIO, clock div:1
+load:0x3fce2820,len:0x1490
+load:0x403c8700,len:0xd4c
+--- 0x403c8700: _stext at ??:?
+load:0x403cb700,len:0x2ea0
+entry 0x403c88e8
+--- 0x403c88e8: call_start_cpu0 at /home/superuser/esp-idf/components/bootloader/subproject/main/bootloader_start.c:27
+[0;32mI (24) boot: ESP-IDF v6.3-dev-133-g37e9033d4ce 2nd stage bootloader[0m
+[0;32mI (25) boot: compile time Dec  9 2026 21:41:46[0m
+[0;32mI (25) boot: chip revision: v0.2[0m
+[0;32mI (26) boot.esp32s3: Boot SPI Speed : 80MHz[0m
+[0;32mI (30) boot.esp32s3: SPI Mode       : DIO[0m
+[0;32mI (34) boot.esp32s3: SPI Flash Size : 16MB[0m
+[0;32mI (38) boot: Partition Table:[0m
+[0;32mI (40) boot: ## Label            Usage          Type ST Offset   Length[0m
+[0;32mI (47) boot:  0 nvs              WiFi data        01 02 00009000 00006000[0m
+[0;32mI (53) boot:  1 phy_init         RF data          01 01 0000f000 00001000[0m
+[0;32mI (60) boot:  2 factory          factory app      00 00 00010000 00100000[0m
+[0;32mI (66) esp_image: segment 0: paddr=00010020 vaddr=3c020020 size=0e9f0h ( 59888) map[0m
+[0;32mI (85) esp_image: segment 1: paddr=0001ea18 vaddr=3fc95200 size=01600h (  5632) load[0m
+[0;32mI (86) esp_image: segment 2: paddr=00020020 vaddr=42000020 size=1f630h (128560) map[0m
+[0;32mI (112) esp_image: segment 3: paddr=0003f658 vaddr=3fc96800 size=022b8h (  8888) load[0m
+[0;32mI (114) esp_image: segment 4: paddr=00041918 vaddr=40374000 size=1115ch ( 69980) load[0m
+[0;32mI (132) esp_image: segment 5: paddr=00052a7c vaddr=50000000 size=00024h (    36) load[0m
+[0;32mI (139) boot: Loaded app from partition at offset 0x10000[0m
+[0;32mI (145) octal_psram: vendor id    : 0x0d (AP)[0m
+[0;32mI (145) octal_psram: dev id       : 0x02 (generation 3)[0m
+[0;32mI (146) octal_psram: density      : 0x03 (64 Mbit)[0m
+[0;32mI (148) octal_psram: good-die     : 0x01 (Pass)[0m
+[0;32mI (152) octal_psram: Latency      : 0x01 (Fixed)[0m
+[0;32mI (156) octal_psram: VCC          : 0x01 (3V)[0m
+[0;32mI (160) octal_psram: SRF          : 0x01 (Fast Refresh)[0m
+[0;32mI (165) octal_psram: BurstType    : 0x01 (Hybrid Wrap)[0m
+[0;32mI (170) octal_psram: BurstLen     : 0x01 (32 Byte)[0m
+[0;32mI (175) octal_psram: Readlatency  : 0x02 (10 cycles@Fixed)[0m
+[0;32mI (180) octal_psram: DriveStrength: 0x00 (1/1)[0m
+[0;32mI (184) MSPI Timing: Enter psram timing tuning[0m
+[0;32mI (189) esp_psram: Found 8MB PSRAM device[0m
+[0;32mI (192) esp_psram: Speed: 80MHz[0m
+[0;32mI (195) cpu_start: Multicore app[0m
+[0;32mI (611) esp_psram: SPI SRAM memory test OK[0m
+[0;32mI (619) cpu_start: GPIO 44 and 43 are used as console UART I/O pins[0m
+[0;32mI (620) cpu_start: Pro cpu start user code[0m
+[0;32mI (620) cpu_start: cpu freq: 240000000 Hz[0m
+[0;32mI (621) app_init: Application information:[0m
+[0;32mI (625) app_init: Project name:     esp32craft-project[0m
+[0;32mI (630) app_init: App version:      f126e1b[0m
+[0;32mI (634) app_init: Compile time:     Dec 10 2026 20:42:13[0m
+[0;32mI (639) app_init: ELF file SHA256:  aada4edae...[0m
+[0;32mI (643) app_init: ESP-IDF:          v6.3-dev-133-g37e9033d4ce[0m
+[0;32mI (649) efuse_init: Min chip rev:     v0.0[0m
+[0;32mI (653) efuse_init: Max chip rev:     v0.99 [0m
+[0;32mI (657) efuse_init: Chip rev:         v0.2[0m
+[0;32mI (661) heap_init: Initializing. RAM available for dynamic allocation:[0m
+[0;32mI (667) heap_init: At 3FCB4650 len 000350C0 (212 KiB): RAM[0m
+[0;32mI (672) heap_init: At 3FCE9710 len 00005724 (21 KiB): RAM[0m
+[0;32mI (677) heap_init: At 3FCF0000 len 00008000 (32 KiB): DRAM[0m
+[0;32mI (682) heap_init: At 600FE000 len 00001FE8 (7 KiB): RTCRAM[0m
+[0;32mI (688) esp_psram: Adding pool of 8192K of PSRAM memory to heap allocator[0m
+[0;32mI (695) spi_flash: detected chip: generic[0m
+[0;32mI (698) spi_flash: flash io: dio[0m
+[0;32mI (701) sleep_gpio: Configure to isolate all GPIO pins in sleep state[0m
+[0;32mI (707) sleep_gpio: Enable automatic switching of GPIO sleep configuration[0m
+[0;32mI (714) main_task: Started on CPU0[0m
+[0;32mI (714) main_task: Calling app_main()[0m
+[0;32mI (724) app_main: ESPcraft: Initializing voxel engine for ESP32-S3...[0m
+[0;32mI (1324) display: ILI9341 initialized on SPI2 @ 40000000 Hz, 320x240 landscape[0m
+[0;32mI (1334) display: Double-buffered framebuffers (153600 bytes each) + z-buffer in PSRAM (320x240), 10240-byte DMA bounce x2[0m
+[0;32mI (1334) input: Input init: USB-CDC (Serial/JTAG) + GPIO stubs ready[0m
+[0;32mI (1344) camera: Camera init: pos=(4.00, 6.00, 4.00) yaw=45.00 pitch=-20.00[0m
+[0;32mI (1344) world: World seed: 1312193875 (set WORLD_SEED in menuconfig to reuse it)[0m
+[0;32mI (1434) world: World generated: 64x32x64 (128 KiB)[0m
+[0;32mI (1434) renderer: Renderer init: FB=0x3c056998 ZBUF=0x3c07c99c[0m
+[0;32mI (1434) greedy_mesh: Greedy mesh initialized: 8192 quads capacity[0m
+[0;32mI (1444) renderer: Greedy mesh write buffer allocated: 8192 quads capacity[0m
+[0;32mI (1444) renderer: Worker task created on core 1[0m
+[0;32mI (1454) simd_test: Starting ESP32-S3 SIMD (MAC16/MUL16) Validation Tests[0m
+[0;32mI (1454) simd_test: Test size: 1024 elements, Iterations: 10[0m
+[0;32mI (1464) simd_test: MAC16/MUL16 enabled (core ISA)[0m
+[0;32mI (1464) simd_test: === Test 1: MUL16S Vector Multiply ===[0m
+[0;32mI (1474) simd_test:   Running scalar benchmark first...[0m
+[0;32mI (1474) simd_test:     a=0x3fcee0a0 b=0x3fcbd5e0 dst_simd=0x3fcbde00 dst_scalar=0x3fcbee20 len=1024[0m
+[0;32mI (1484) simd_test:     iter 0[0m
+[0;32mI (1484) simd_test:     iter 1[0m
+[0;32mI (1494) simd_test:     iter 2[0m
+[0;32mI (1494) simd_test:     iter 3[0m
+[0;32mI (1494) simd_test:     iter 4[0m
+[0;32mI (1504) simd_test:     iter 5[0m
+[0;32mI (1504) simd_test:     iter 6[0m
+[0;32mI (1504) simd_test:     iter 7[0m
+[0;32mI (1504) simd_test:     iter 8[0m
+[0;32mI (1514) simd_test:     iter 9[0m
+[0;32mI (1514) simd_test:   scalar: 2766.40 us/iter (10 iterations)[0m
+[0;32mI (1514) simd_test:   Scalar benchmark done[0m
+[0;32mI (1524) simd_test:   Running SIMD benchmark...[0m
+[0;32mI (1524) simd_test:     iter 0[0m
+[0;32mI (1534) simd_test:     iter 1[0m
+[0;32mI (1534) simd_test:     iter 2[0m
+[0;32mI (1534) simd_test:     iter 3[0m
+[0;32mI (1534) simd_test:     iter 4[0m
+[0;32mI (1544) simd_test:     iter 5[0m
+[0;32mI (1544) simd_test:     iter 6[0m
+[0;32mI (1544) simd_test:     iter 7[0m
+[0;32mI (1544) simd_test:     iter 8[0m
+[0;32mI (1554) simd_test:     iter 9[0m
+[0;32mI (1554) simd_test: MUL16S Vector Multiply: 2780.70 us/iter (10 iterations)[0m
+[0;32mI (1564) simd_test:   SIMD benchmark done[0m
+[0;32mI (1564) simd_test:   Test 1 complete[0m
+[0;32mI (1564) simd_test: === Test 2: MUL16U Vector Multiply ===[0m
+[0;32mI (1574) simd_test:     iter 0[0m
+[0;32mI (1574) simd_test:     iter 1[0m
+[0;32mI (1584) simd_test:     iter 2[0m
+[0;32mI (1584) simd_test:     iter 3[0m
+[0;32mI (1584) simd_test:     iter 4[0m
+[0;32mI (1584) simd_test:     iter 5[0m
+[0;32mI (1594) simd_test:     iter 6[0m
+[0;32mI (1594) simd_test:     iter 7[0m
+[0;32mI (1594) simd_test:     iter 8[0m
+[0;32mI (1594) simd_test:     iter 9[0m
+[0;32mI (1604) simd_test: MUL16U Vector Multiply: 2780.30 us/iter (10 iterations)[0m
+[0;32mI (1604) simd_test:     iter 0[0m
+[0;32mI (1614) simd_test:     iter 1[0m
+[0;32mI (1614) simd_test:     iter 2[0m
+[0;32mI (1614) simd_test:     iter 3[0m
+[0;32mI (1624) simd_test:     iter 4[0m
+[0;32mI (1624) simd_test:     iter 5[0m
+[0;32mI (1624) simd_test:     iter 6[0m
+[0;32mI (1624) simd_test:     iter 7[0m
+[0;32mI (1634) simd_test:     iter 8[0m
+[0;32mI (1634) simd_test:     iter 9[0m
+[0;32mI (1634) simd_test:   scalar: 2771.10 us/iter (10 iterations)[0m
+[0;32mI (1644) simd_test: === Test 3: MAC16 Accumulator (signed) ===[0m
+[0;32mI (1644) simd_test: MAC16 Accumulator (signed): 43.10 us/iter (10 iterations)[0m
+[0;32mI (1654) simd_test:   scalar: 0.10 us/iter (10 iterations)[0m
+[0;32mI (1654) simd_test:   Result: PASS (sum=1805713920)[0m
+[0;32mI (1664) simd_test: === Test 4: MAC16 Accumulator (unsigned) ===[0m
+[0;32mI (1674) simd_test: MAC16 Accumulator (unsigned): 5.70 us/iter (10 iterations)[0m
+[0;32mI (1674) simd_test:   scalar: 0.10 us/iter (10 iterations)[0m
+[0;33mW (1684) simd_test:   Result: KNOWN FAIL (simd=3584596, scalar=153971392) - documented unsigned MAC16 issue[0m
+[0;32mI (1694) simd_test: === Test 5: RGB565 MUL Blend (alpha=128) ===[0m
+[0;32mI (1694) simd_test: RGB565 MUL Blend (alpha=128): 180.40 us/iter (10 iterations)[0m
+[0;32mI (1704) simd_test:   scalar: 120.60 us/iter (10 iterations)[0m
+[0;32mI (1714) simd_test: === Test 6: RGB565 MAC Blend (alpha=128) ===[0m
+[0;32mI (1714) simd_test: RGB565 MAC Blend (alpha=128): 257.50 us/iter (10 iterations)[0m
+[0;32mI (1724) simd_test:   scalar: 120.80 us/iter (10 iterations)[0m
+[1;31mE (1724) simd_test: RGB565 MAC Blend (alpha=128): MISMATCH at byte 2: simd=0x02 scalar=0x11[0m
+[0;32mI (1734) simd_test: === Test 7: Edge Function SIMD ===[0m
+[0;32mI (1744) simd_test: Edge Function SIMD: 79.00 us/iter (1 iterations)[0m
+[0;32mI (1744) simd_test:   scalar: 40.00 us/iter (1 iterations)[0m
+[1;31mE (1754) simd_test: Edge Function SIMD: MISMATCH at byte 0: simd=0x01 scalar=0x00[0m
+[0;32mI (1754) simd_test: === Test 8: 128-bit Memory Copy ===[0m
+[0;32mI (1764) simd_test: 128-bit Memory Copy: 60.40 us/iter (10 iterations)[0m
+[0;32mI (1774) simd_test:   scalar: 273.40 us/iter (10 iterations)[0m
+[0;32mI (1774) simd_test: === pie_fill_span16 PIE vs scalar correctness test ===[0m
+[0;32mI (1784) simd_test: pie_fill_span16: PASS (9 counts x 8 alignments)[0m
+[0;32mI (1794) simd_test: pie_fill_span16 benchmark (count=1024, iters=200):[0m
+[0;32mI (1794) simd_test:   PIE : 0.70 us/iter[0m
+[0;32mI (1794) simd_test:   scalar: 8.62 us/iter[0m
+[0;32mI (1804) simd_test:   ratio: 0.08x (PIE/scalar; <1 is faster)[0m
+[0;32mI (1804) simd_test: pie_fill_span16: ALL PASS[0m
+[0;32mI (1814) simd_test: === pie_fill_span16 PSRAM vs scalar correctness test ===[0m
+[0;32mI (1824) simd_test: pie_fill_span16 PSRAM: PASS (21 counts x 8 alignments)[0m
+[0;32mI (1824) simd_test: pie_fill_span16 PSRAM benchmark (count=1024, iters=200):[0m
+[0;32mI (1834) simd_test:   PIE : 0.70 us/iter[0m
+[0;32mI (1834) simd_test:   scalar: 8.61 us/iter[0m
+[0;32mI (1834) simd_test:   ratio: 0.08x (PIE/scalar; <1 is faster)[0m
+[0;32mI (1844) simd_test: pie_fill_span16 PSRAM: ALL PASS[0m
+[0;32mI (1844) simd_test: All SIMD tests completed[0m
+[0;32mI (1854) app_main: Engine ready. Display: 320x240 landscape, PSRAM framebuffer allocated.[0m
+ESP-ROM:esp32s3-20210327
+Build:Mar 27 2021
+rst:0x15 (USB_UART_CHIP_RESET),boot:0x8 (SPI_FAST_FLASH_BOOT)
+Saved PC:0x40056f60
+--- 0x40056f60: memcpy in ROM
+SPIWP:0xee
+mode:DIO, clock div:1
+load:0x3fce2820,len:0x1490
+load:0x403c8700,len:0xd4c
+--- 0x403c8700: _stext at ??:?
+load:0x403cb700,len:0x2ea0
+entry 0x403c88e8
+--- 0x403c88e8: call_start_cpu0 at /home/superuser/esp-idf/components/bootloader/subproject/main/bootloader_start.c:27
+[0;32mI (24) boot: ESP-IDF v6.3-dev-133-g37e9033d4ce 2nd stage bootloader[0m
+[0;32mI (25) boot: compile time Dec  9 2026 21:41:46[0m
+[0;32mI (25) boot: chip revision: v0.2[0m
+[0;32mI (26) boot.esp32s3: Boot SPI Speed : 80MHz[0m
+[0;32mI (30) boot.esp32s3: SPI Mode       : DIO[0m
+[0;32mI (34) boot.esp32s3: SPI Flash Size : 16MB[0m
+[0;32mI (38) boot: Partition Table:[0m
+[0;32mI (40) boot: ## Label            Usage          Type ST Offset   Length[0m
+[0;32mI (47) boot:  0 nvs              WiFi data        01 02 00009000 00006000[0m
+[0;32mI (53) boot:  1 phy_init         RF data          01 01 0000f000 00001000[0m
+[0;32mI (60) boot:  2 factory          factory app      00 00 00010000 00100000[0m
+[0;32mI (66) esp_image: segment 0: paddr=00010020 vaddr=3c020020 size=0e9f0h ( 59888) map[0m
+[0;32mI (85) esp_image: segment 1: paddr=0001ea18 vaddr=3fc95200 size=01600h (  5632) load[0m
+[0;32mI (86) esp_image: segment 2: paddr=00020020 vaddr=42000020 size=1f630h (128560) map[0m
+[0;32mI (112) esp_image: segment 3: paddr=0003f658 vaddr=3fc96800 size=022b8h (  8888) load[0m
+[0;32mI (114) esp_image: segment 4: paddr=00041918 vaddr=40374000 size=1115ch ( 69980) load[0m
+[0;32mI (132) esp_image: segment 5: paddr=00052a7c vaddr=50000000 size=00024h (    36) load[0m
+[0;32mI (139) boot: Loaded app from partition at offset 0x10000[0m
+[0;32mI (145) octal_psram: vendor id    : 0x0d (AP)[0m
+[0;32mI (145) octal_psram: dev id       : 0x02 (generation 3)[0m
+[0;32mI (146) octal_psram: density      : 0x03 (64 Mbit)[0m
+[0;32mI (148) octal_psram: good-die     : 0x01 (Pass)[0m
+[0;32mI (152) octal_psram: Latency      : 0x01 (Fixed)[0m
+[0;32mI (156) octal_psram: VCC          : 0x01 (3V)[0m
+[0;32mI (160) octal_psram: SRF          : 0x01 (Fast Refresh)[0m
+[0;32mI (165) octal_psram: BurstType    : 0x01 (Hybrid Wrap)[0m
+[0;32mI (170) octal_psram: BurstLen     : 0x01 (32 Byte)[0m
+[0;32mI (175) octal_psram: Readlatency  : 0x02 (10 cycles@Fixed)[0m
+[0;32mI (180) octal_psram: DriveStrength: 0x00 (1/1)[0m
+[0;32mI (184) MSPI Timing: Enter psram timing tuning[0m
+[0;32mI (189) esp_psram: Found 8MB PSRAM device[0m
+[0;32mI (192) esp_psram: Speed: 80MHz[0m
+[0;32mI (195) cpu_start: Multicore app[0m
+[0;32mI (611) esp_psram: SPI SRAM memory test OK[0m
+[0;32mI (619) cpu_start: GPIO 44 and 43 are used as console UART I/O pins[0m
+[0;32mI (620) cpu_start: Pro cpu start user code[0m
+[0;32mI (620) cpu_start: cpu freq: 240000000 Hz[0m
+[0;32mI (621) app_init: Application information:[0m
+[0;32mI (625) app_init: Project name:     esp32craft-project[0m
+[0;32mI (630) app_init: App version:      f126e1b[0m
+[0;32mI (634) app_init: Compile time:     Dec 10 2026 20:42:13[0m
+[0;32mI (639) app_init: ELF file SHA256:  aada4edae...[0m
+[0;32mI (643) app_init: ESP-IDF:          v6.3-dev-133-g37e9033d4ce[0m
+[0;32mI (649) efuse_init: Min chip rev:     v0.0[0m
+[0;32mI (653) efuse_init: Max chip rev:     v0.99 [0m
+[0;32mI (657) efuse_init: Chip rev:         v0.2[0m
+[0;32mI (661) heap_init: Initializing. RAM available for dynamic allocation:[0m
+[0;32mI (667) heap_init: At 3FCB4650 len 000350C0 (212 KiB): RAM[0m
+[0;32mI (672) heap_init: At 3FCE9710 len 00005724 (21 KiB): RAM[0m
+[0;32mI (677) heap_init: At 3FCF0000 len 00008000 (32 KiB): DRAM[0m
+[0;32mI (682) heap_init: At 600FE000 len 00001FE8 (7 KiB): RTCRAM[0m
+[0;32mI (688) esp_psram: Adding pool of 8192K of PSRAM memory to heap allocator[0m
+[0;32mI (695) spi_flash: detected chip: generic[0m
+[0;32mI (698) spi_flash: flash io: dio[0m
+[0;32mI (701) sleep_gpio: Configure to isolate all GPIO pins in sleep state[0m
+[0;32mI (707) sleep_gpio: Enable automatic switching of GPIO sleep configuration[0m
+[0;32mI (714) main_task: Started on CPU0[0m
+[0;32mI (714) main_task: Calling app_main()[0m
+[0;32mI (724) app_main: ESPcraft: Initializing voxel engine for ESP32-S3...[0m
+[0;32mI (1324) display: ILI9341 initialized on SPI2 @ 40000000 Hz, 320x240 landscape[0m
+[0;32mI (1334) display: Double-buffered framebuffers (153600 bytes each) + z-buffer in PSRAM (320x240), 10240-byte DMA bounce x2[0m
+[0;32mI (1334) input: Input init: USB-CDC (Serial/JTAG) + GPIO stubs ready[0m
+[0;32mI (1344) camera: Camera init: pos=(4.00, 6.00, 4.00) yaw=45.00 pitch=-20.00[0m
+[0;32mI (1344) world: World seed: 613498156 (set WORLD_SEED in menuconfig to reuse it)[0m
+[0;32mI (1434) world: World generated: 64x32x64 (128 KiB)[0m
+[0;32mI (1434) renderer: Renderer init: FB=0x3c056998 ZBUF=0x3c07c99c[0m
+[0;32mI (1434) greedy_mesh: Greedy mesh initialized: 8192 quads capacity[0m
+[0;32mI (1444) renderer: Greedy mesh write buffer allocated: 8192 quads capacity[0m
+[0;32mI (1444) renderer: Worker task created on core 1[0m
+[0;32mI (1454) simd_test: Starting ESP32-S3 SIMD (MAC16/MUL16) Validation Tests[0m
+[0;32mI (1454) simd_test: Test size: 1024 elements, Iterations: 10[0m
+[0;32mI (1464) simd_test: MAC16/MUL16 enabled (core ISA)[0m
+[0;32mI (1464) simd_test: === Test 1: MUL16S Vector Multiply ===[0m
+[0;32mI (1474) simd_test:   Running scalar benchmark first...[0m
+[0;32mI (1474) simd_test:     a=0x3fcee0a0 b=0x3fcbd5e0 dst_simd=0x3fcbde00 dst_scalar=0x3fcbee20 len=1024[0m
+[0;32mI (1484) simd_test:     iter 0[0m
+[0;32mI (1494) simd_test:     iter 1[0m
+[0;32mI (1494) simd_test:     iter 2[0m
+[0;32mI (1494) simd_test:     iter 3[0m
+[0;32mI (1494) simd_test:     iter 4[0m
+[0;32mI (1504) simd_test:     iter 5[0m
+[0;32mI (1504) simd_test:     iter 6[0m
+[0;32mI (1504) simd_test:     iter 7[0m
+[0;32mI (1504) simd_test:     iter 8[0m
+[0;32mI (1514) simd_test:     iter 9[0m
+[0;32mI (1514) simd_test:   scalar: 2767.40 us/iter (10 iterations)[0m
+[0;32mI (1524) simd_test:   Scalar benchmark done[0m
+[0;32mI (1524) simd_test:   Running SIMD benchmark...[0m
+[0;32mI (1524) simd_test:     iter 0[0m
+[0;32mI (1534) simd_test:     iter 1[0m
+[0;32mI (1534) simd_test:     iter 2[0m
+[0;32mI (1534) simd_test:     iter 3[0m
+[0;32mI (1534) simd_test:     iter 4[0m
+[0;32mI (1544) simd_test:     iter 5[0m
+[0;32mI (1544) simd_test:     iter 6[0m
+[0;32mI (1544) simd_test:     iter 7[0m
+[0;32mI (1554) simd_test:     iter 8[0m
+[0;32mI (1554) simd_test:     iter 9[0m
+[0;32mI (1554) simd_test: MUL16S Vector Multiply: 2780.70 us/iter (10 iterations)[0m
+[0;32mI (1564) simd_test:   SIMD benchmark done[0m
+[0;32mI (1564) simd_test:   Test 1 complete[0m
+[0;32mI (1574) simd_test: === Test 2: MUL16U Vector Multiply ===[0m
+[0;32mI (1574) simd_test:     iter 0[0m
+[0;32mI (1574) simd_test:     iter 1[0m
+[0;32mI (1584) simd_test:     iter 2[0m
+[0;32mI (1584) simd_test:     iter 3[0m
+[0;32mI (1584) simd_test:     iter 4[0m
+[0;32mI (1584) simd_test:     iter 5[0m
+[0;32mI (1594) simd_test:     iter 6[0m
+[0;32mI (1594) simd_test:     iter 7[0m
+[0;32mI (1594) simd_test:     iter 8[0m
+[0;32mI (1604) simd_test:     iter 9[0m
+[0;32mI (1604) simd_test: MUL16U Vector Multiply: 2780.40 us/iter (10 iterations)[0m
+[0;32mI (1614) simd_test:     iter 0[0m
+[0;32mI (1614) simd_test:     iter 1[0m
+[0;32mI (1614) simd_test:     iter 2[0m
+[0;32mI (1614) simd_test:     iter 3[0m
+[0;32mI (1624) simd_test:     iter 4[0m
+[0;32mI (1624) simd_test:     iter 5[0m
+[0;32mI (1624) simd_test:     iter 6[0m
+[0;32mI (1624) simd_test:     iter 7[0m
+[0;32mI (1634) simd_test:     iter 8[0m
+[0;32mI (1634) simd_test:     iter 9[0m
+[0;32mI (1634) simd_test:   scalar: 2770.30 us/iter (10 iterations)[0m
+[0;32mI (1644) simd_test: === Test 3: MAC16 Accumulator (signed) ===[0m
+[0;32mI (1644) simd_test: MAC16 Accumulator (signed): 43.10 us/iter (10 iterations)[0m
+[0;32mI (1654) simd_test:   scalar: 0.10 us/iter (10 iterations)[0m
+[0;32mI (1664) simd_test:   Result: PASS (sum=1805713920)[0m
+[0;32mI (1664) simd_test: === Test 4: MAC16 Accumulator (unsigned) ===[0m
+[0;32mI (1674) simd_test: MAC16 Accumulator (unsigned): 5.80 us/iter (10 iterations)[0m
+[0;32mI (1674) simd_test:   scalar: 0.10 us/iter (10 iterations)[0m
+[0;33mW (1684) simd_test:   Result: KNOWN FAIL (simd=3584596, scalar=153971392) - documented unsigned MAC16 issue[0m
+[0;32mI (1694) simd_test: === Test 5: RGB565 MUL Blend (alpha=128) ===[0m
+[0;32mI (1704) simd_test: RGB565 MUL Blend (alpha=128): 145.20 us/iter (10 iterations)[0m
+Guru Meditation Error: Core  0 panic'ed (LoadProhibited). Exception was unhandled.
+
+Core  0 register dump:
+PC      : 0x4201a1c7  PS      : 0x00060f30  A0      : 0x82012fc2  A1      : 0x3fcb6a30  
+--- 0x4201a1c7: scalar_rgb565_mul_blend at /home/superuser/esp32craft-project/main/simd_test.c:96
+A2      : 0x3c0261dc  A3      : 0x000006a8  A4      : 0x3fcc3720  A5      : 0x7804c670  
+A6      : 0x00000080  A7      : 0x3c026338  A8      : 0x803776a0  A9      : 0x00006973  
+A10     : 0x000f85b2  A11     : 0x3c026338  A12     : 0x0000007f  A13     : 0x0000000c  
+A14     : 0x3fcc2ee0  A15     : 0x3fcc3700  SAR     : 0x00000004  EXCCAUSE: 0x0000001c  
+EXCVADDR: 0x000006a8  LBEG    : 0x4201a1c4  LEND    : 0x4201a212  LCOUNT  : 0x3c026337  
+--- 0x4201a1c4: scalar_rgb565_mul_blend at /home/superuser/esp32craft-project/main/simd_test.c:95
+--- 0x4201a212: scalar_rgb565_mul_blend at /home/superuser/esp32craft-project/main/simd_test.c:105
+
+
+Backtrace: 0x4201a1c4:0x3fcb6a30 0x42012fbf:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 |<-CONTINUES
+--- 0x4201a1c4: scalar_rgb565_mul_blend at /home/superuser/esp32craft-project/main/simd_test.c:95
+--- 0x42012fbf: call_scalar_blend at /home/superuser/esp32craft-project/main/simd_test.c:451(inlined by) run_test_case at /home/superuser/esp32craft-project/main/simd_test.c:721(inlined by) simd_test_run_all at /home/superuser/esp32craft-project/main/simd_test.c:930
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+
+
+
+
+ELF file SHA256: aada4edae
+
+Rebooting...
+ESP-ROM:esp32s3-20210327
+Build:Mar 27 2021
+rst:0xc (RTC_SW_CPU_RST),boot:0x8 (SPI_FAST_FLASH_BOOT)
+Saved PC:0x4038001c
+--- 0x4038001c: esp_restart_noos at /home/superuser/esp-idf/components/esp_system/port/soc/esp32s3/system_internal.c:172
+SPIWP:0xee
+mode:DIO, clock div:1
+load:0x3fce2820,len:0x1490
+load:0x403c8700,len:0xd4c
+--- 0x403c8700: _stext at ??:?
+load:0x403cb700,len:0x2ea0
+entry 0x403c88e8
+--- 0x403c88e8: call_start_cpu0 at /home/superuser/esp-idf/components/bootloader/subproject/main/bootloader_start.c:27
+[0;32mI (24) boot: ESP-IDF v6.3-dev-133-g37e9033d4ce 2nd stage bootloader[0m
+[0;32mI (24) boot: compile time Dec  9 2026 21:41:46[0m
+[0;32mI (24) boot: chip revision: v0.2[0m
+[0;32mI (26) boot.esp32s3: Boot SPI Speed : 80MHz[0m
+[0;32mI (29) boot.esp32s3: SPI Mode       : DIO[0m
+[0;32mI (33) boot.esp32s3: SPI Flash Size : 16MB[0m
+[0;32mI (37) boot: Partition Table:[0m
+[0;32mI (40) boot: ## Label            Usage          Type ST Offset   Length[0m
+[0;32mI (46) boot:  0 nvs              WiFi data        01 02 00009000 00006000[0m
+[0;32mI (53) boot:  1 phy_init         RF data          01 01 0000f000 00001000[0m
+[0;32mI (59) boot:  2 factory          factory app      00 00 00010000 00100000[0m
+[0;32mI (66) esp_image: segment 0: paddr=00010020 vaddr=3c020020 size=0e9f0h ( 59888) map[0m
+[0;32mI (84) esp_image: segment 1: paddr=0001ea18 vaddr=3fc95200 size=01600h (  5632) load[0m
+[0;32mI (86) esp_image: segment 2: paddr=00020020 vaddr=42000020 size=1f630h (128560) map[0m
+[0;32mI (111) esp_image: segment 3: paddr=0003f658 vaddr=3fc96800 size=022b8h (  8888) load[0m
+[0;32mI (114) esp_image: segment 4: paddr=00041918 vaddr=40374000 size=1115ch ( 69980) load[0m
+[0;32mI (131) esp_image: segment 5: paddr=00052a7c vaddr=50000000 size=00024h (    36) load[0m
+[0;32mI (139) boot: Loaded app from partition at offset 0x10000[0m
+[0;32mI (145) octal_psram: vendor id    : 0x0d (AP)[0m
+[0;32mI (145) octal_psram: dev id       : 0x02 (generation 3)[0m
+[0;32mI (145) octal_psram: density      : 0x03 (64 Mbit)[0m
+[0;32mI (147) octal_psram: good-die     : 0x01 (Pass)[0m
+[0;32mI (151) octal_psram: Latency      : 0x01 (Fixed)[0m
+[0;32mI (156) octal_psram: VCC          : 0x01 (3V)[0m
+[0;32mI (160) octal_psram: SRF          : 0x01 (Fast Refresh)[0m
+[0;32mI (165) octal_psram: BurstType    : 0x01 (Hybrid Wrap)[0m
+[0;32mI (170) octal_psram: BurstLen     : 0x01 (32 Byte)[0m
+[0;32mI (174) octal_psram: Readlatency  : 0x02 (10 cycles@Fixed)[0m
+[0;32mI (179) octal_psram: DriveStrength: 0x00 (1/1)[0m
+[0;32mI (183) MSPI Timing: Enter psram timing tuning[0m
+[0;32mI (188) esp_psram: Found 8MB PSRAM device[0m
+[0;32mI (191) esp_psram: Speed: 80MHz[0m
+[0;32mI (194) cpu_start: Multicore app[0m
+[0;32mI (610) esp_psram: SPI SRAM memory test OK[0m
+[0;32mI (619) cpu_start: GPIO 44 and 43 are used as console UART I/O pins[0m
+[0;32mI (619) cpu_start: Pro cpu start user code[0m
+[0;32mI (619) cpu_start: cpu freq: 240000000 Hz[0m
+[0;32mI (621) app_init: Application information:[0m
+[0;32mI (625) app_init: Project name:     esp32craft-project[0m
+[0;32mI (630) app_init: App version:      f126e1b[0m
+[0;32mI (633) app_init: Compile time:     Dec 10 2026 20:42:13[0m
+[0;32mI (638) app_init: ELF file SHA256:  aada4edae...[0m
+[0;32mI (643) app_init: ESP-IDF:          v6.3-dev-133-g37e9033d4ce[0m
+[0;32mI (648) efuse_init: Min chip rev:     v0.0[0m
+[0;32mI (652) efuse_init: Max chip rev:     v0.99 [0m
+[0;32mI (656) efuse_init: Chip rev:         v0.2[0m
+[0;32mI (660) heap_init: Initializing. RAM available for dynamic allocation:[0m
+[0;32mI (666) heap_init: At 3FCB4650 len 000350C0 (212 KiB): RAM[0m
+[0;32mI (671) heap_init: At 3FCE9710 len 00005724 (21 KiB): RAM[0m
+[0;32mI (676) heap_init: At 3FCF0000 len 00008000 (32 KiB): DRAM[0m
+[0;32mI (682) heap_init: At 600FE000 len 00001FE8 (7 KiB): RTCRAM[0m
+[0;32mI (687) esp_psram: Adding pool of 8192K of PSRAM memory to heap allocator[0m
+[0;32mI (694) spi_flash: detected chip: generic[0m
+[0;32mI (697) spi_flash: flash io: dio[0m
+[0;32mI (701) sleep_gpio: Configure to isolate all GPIO pins in sleep state[0m
+[0;32mI (707) sleep_gpio: Enable automatic switching of GPIO sleep configuration[0m
+[0;32mI (713) main_task: Started on CPU0[0m
+[0;32mI (713) main_task: Calling app_main()[0m
+[0;32mI (723) app_main: ESPcraft: Initializing voxel engine for ESP32-S3...[0m
+[0;32mI (1323) display: ILI9341 initialized on SPI2 @ 40000000 Hz, 320x240 landscape[0m
+[0;32mI (1333) display: Double-buffered framebuffers (153600 bytes each) + z-buffer in PSRAM (320x240), 10240-byte DMA bounce x2[0m
+[0;32mI (1333) input: Input init: USB-CDC (Serial/JTAG) + GPIO stubs ready[0m
+[0;32mI (1343) camera: Camera init: pos=(4.00, 6.00, 4.00) yaw=45.00 pitch=-20.00[0m
+[0;32mI (1343) world: World seed: 1928091998 (set WORLD_SEED in menuconfig to reuse it)[0m
+[0;32mI (1433) world: World generated: 64x32x64 (128 KiB)[0m
+[0;32mI (1433) renderer: Renderer init: FB=0x3c056998 ZBUF=0x3c07c99c[0m
+[0;32mI (1433) greedy_mesh: Greedy mesh initialized: 8192 quads capacity[0m
+[0;32mI (1443) renderer: Greedy mesh write buffer allocated: 8192 quads capacity[0m
+[0;32mI (1443) renderer: Worker task created on core 1[0m
+[0;32mI (1453) simd_test: Starting ESP32-S3 SIMD (MAC16/MUL16) Validation Tests[0m
+[0;32mI (1453) simd_test: Test size: 1024 elements, Iterations: 10[0m
+[0;32mI (1463) simd_test: MAC16/MUL16 enabled (core ISA)[0m
+[0;32mI (1463) simd_test: === Test 1: MUL16S Vector Multiply ===[0m
+[0;32mI (1473) simd_test:   Running scalar benchmark first...[0m
+[0;32mI (1473) simd_test:     a=0x3fcee0a0 b=0x3fcbd5e0 dst_simd=0x3fcbde00 dst_scalar=0x3fcbee20 len=1024[0m
+[0;32mI (1483) simd_test:     iter 0[0m
+[0;32mI (1493) simd_test:     iter 1[0m
+[0;32mI (1493) simd_test:     iter 2[0m
+[0;32mI (1493) simd_test:     iter 3[0m
+[0;32mI (1493) simd_test:     iter 4[0m
+[0;32mI (1503) simd_test:     iter 5[0m
+[0;32mI (1503) simd_test:     iter 6[0m
+[0;32mI (1503) simd_test:     iter 7[0m
+[0;32mI (1503) simd_test:     iter 8[0m
+[0;32mI (1513) simd_test:     iter 9[0m
+[0;32mI (1513) simd_test:   scalar: 2765.70 us/iter (10 iterations)[0m
+[0;32mI (1523) simd_test:   Scalar benchmark done[0m
+[0;32mI (1523) simd_test:   Running SIMD benchmark...[0m
+[0;32mI (1523) simd_test:     iter 0[0m
+[0;32mI (1533) simd_test:     iter 1[0m
+[0;32mI (1533) simd_test:     iter 2[0m
+[0;32mI (1533) simd_test:     iter 3[0m
+[0;32mI (1533) simd_test:     iter 4[0m
+[0;32mI (1543) simd_test:     iter 5[0m
+[0;32mI (1543) simd_test:     iter 6[0m
+[0;32mI (1543) simd_test:     iter 7[0m
+[0;32mI (1553) simd_test:     iter 8[0m
+[0;32mI (1553) simd_test:     iter 9[0m
+[0;32mI (1553) simd_test: MUL16S Vector Multiply: 2780.70 us/iter (10 iterations)[0m
+[0;32mI (1563) simd_test:   SIMD benchmark done[0m
+[0;32mI (1563) simd_test:   Test 1 complete[0m
+[0;32mI (1573) simd_test: === Test 2: MUL16U Vector Multiply ===[0m
+[0;32mI (1573) simd_test:     iter 0[0m
+[0;32mI (1573) simd_test:     iter 1[0m
+[0;32mI (1583) simd_test:     iter 2[0m
+[0;32mI (1583) simd_test:     iter 3[0m
+[0;32mI (1583) simd_test:     iter 4[0m
+[0;32mI (1583) simd_test:     iter 5[0m
+[0;32mI (1593) simd_test:     iter 6[0m
+[0;32mI (1593) simd_test:     iter 7[0m
+[0;32mI (1593) simd_test:     iter 8[0m
+[0;32mI (1603) simd_test:     iter 9[0m
+[0;32mI (1603) simd_test: MUL16U Vector Multiply: 2780.40 us/iter (10 iterations)[0m
+[0;32mI (1603) simd_test:     iter 0[0m
+[0;32mI (1613) simd_test:     iter 1[0m
+[0;32mI (1613) simd_test:     iter 2[0m
+[0;32mI (1613) simd_test:     iter 3[0m
+[0;32mI (1623) simd_test:     iter 4[0m
+[0;32mI (1623) simd_test:     iter 5[0m
+[0;32mI (1623) simd_test:     iter 6[0m
+[0;32mI (1623) simd_test:     iter 7[0m
+[0;32mI (1633) simd_test:     iter 8[0m
+[0;32mI (1633) simd_test:     iter 9[0m
+[0;32mI (1633) simd_test:   scalar: 2771.20 us/iter (10 iterations)[0m
+[0;32mI (1643) simd_test: === Test 3: MAC16 Accumulator (signed) ===[0m
+[0;32mI (1643) simd_test: MAC16 Accumulator (signed): 43.10 us/iter (10 iterations)[0m
+[0;32mI (1653) simd_test:   scalar: 0.20 us/iter (10 iterations)[0m
+[0;32mI (1663) simd_test:   Result: PASS (sum=1805713920)[0m
+[0;32mI (1663) simd_test: === Test 4: MAC16 Accumulator (unsigned) ===[0m
+[0;32mI (1673) simd_test: MAC16 Accumulator (unsigned): 5.70 us/iter (10 iterations)[0m
+[0;32mI (1673) simd_test:   scalar: 0.10 us/iter (10 iterations)[0m
+[0;33mW (1683) simd_test:   Result: KNOWN FAIL (simd=3584596, scalar=153971392) - documented unsigned MAC16 issue[0m
+[0;32mI (1693) simd_test: === Test 5: RGB565 MUL Blend (alpha=128) ===[0m
+[0;32mI (1703) simd_test: RGB565 MUL Blend (alpha=128): 163.10 us/iter (10 iterations)[0m
+Guru Meditation Error: Core  0 panic'ed (LoadProhibited). Exception was unhandled.
+
+Core  0 register dump:
+PC      : 0x4201a1c7  PS      : 0x00060f30  A0      : 0x82012fc2  A1      : 0x3fcb6a30  
+--- 0x4201a1c7: scalar_rgb565_mul_blend at /home/superuser/esp32craft-project/main/simd_test.c:96
+A2      : 0x3c0261dc  A3      : 0x000006a7  A4      : 0x3fcc3720  A5      : 0x7804c670  
+A6      : 0x00000080  A7      : 0x3c026338  A8      : 0x803776a0  A9      : 0x00006973  
+A10     : 0x000f84d3  A11     : 0x3c026338  A12     : 0x0000007f  A13     : 0x0000000c  
+A14     : 0x3fcc2ee0  A15     : 0x3fcc3700  SAR     : 0x00000004  EXCCAUSE: 0x0000001c  
+EXCVADDR: 0x000006a7  LBEG    : 0x4201a1c4  LEND    : 0x4201a212  LCOUNT  : 0x3c026337  
+--- 0x4201a1c4: scalar_rgb565_mul_blend at /home/superuser/esp32craft-project/main/simd_test.c:95
+--- 0x4201a212: scalar_rgb565_mul_blend at /home/superuser/esp32craft-project/main/simd_test.c:105
+
+
+Backtrace: 0x4201a1c4:0x3fcb6a30 0x42012fbf:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 |<-CONTINUES
+--- 0x4201a1c4: scalar_rgb565_mul_blend at /home/superuser/esp32craft-project/main/simd_test.c:95
+--- 0x42012fbf: call_scalar_blend at /home/superuser/esp32craft-project/main/simd_test.c:451(inlined by) run_test_case at /home/superuser/esp32craft-project/main/simd_test.c:721(inlined by) simd_test_run_all at /home/superuser/esp32craft-project/main/simd_test.c:930
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+
+
+
+
+ELF file SHA256: aada4edae
+
+Rebooting...
+ESP-ROM:esp32s3-20210327
+Build:Mar 27 2021
+rst:0xc (RTC_SW_CPU_RST),boot:0x8 (SPI_FAST_FLASH_BOOT)
+Saved PC:0x4038001c
+--- 0x4038001c: esp_restart_noos at /home/superuser/esp-idf/components/esp_system/port/soc/esp32s3/system_internal.c:172
+SPIWP:0xee
+mode:DIO, clock div:1
+load:0x3fce2820,len:0x1490
+load:0x403c8700,len:0xd4c
+--- 0x403c8700: _stext at ??:?
+load:0x403cb700,len:0x2ea0
+entry 0x403c88e8
+--- 0x403c88e8: call_start_cpu0 at /home/superuser/esp-idf/components/bootloader/subproject/main/bootloader_start.c:27
+[0;32mI (24) boot: ESP-IDF v6.3-dev-133-g37e9033d4ce 2nd stage bootloader[0m
+[0;32mI (24) boot: compile time Dec  9 2026 21:41:46[0m
+[0;32mI (24) boot: chip revision: v0.2[0m
+[0;32mI (26) boot.esp32s3: Boot SPI Speed : 80MHz[0m
+[0;32mI (29) boot.esp32s3: SPI Mode       : DIO[0m
+[0;32mI (33) boot.esp32s3: SPI Flash Size : 16MB[0m
+[0;32mI (37) boot: Partition Table:[0m
+[0;32mI (40) boot: ## Label            Usage          Type ST Offset   Length[0m
+[0;32mI (46) boot:  0 nvs              WiFi data        01 02 00009000 00006000[0m
+[0;32mI (53) boot:  1 phy_init         RF data          01 01 0000f000 00001000[0m
+[0;32mI (59) boot:  2 factory          factory app      00 00 00010000 00100000[0m
+[0;32mI (66) esp_image: segment 0: paddr=00010020 vaddr=3c020020 size=0e9f0h ( 59888) map[0m
+[0;32mI (84) esp_image: segment 1: paddr=0001ea18 vaddr=3fc95200 size=01600h (  5632) load[0m
+[0;32mI (86) esp_image: segment 2: paddr=00020020 vaddr=42000020 size=1f630h (128560) map[0m
+[0;32mI (111) esp_image: segment 3: paddr=0003f658 vaddr=3fc96800 size=022b8h (  8888) load[0m
+[0;32mI (114) esp_image: segment 4: paddr=00041918 vaddr=40374000 size=1115ch ( 69980) load[0m
+[0;32mI (131) esp_image: segment 5: paddr=00052a7c vaddr=50000000 size=00024h (    36) load[0m
+[0;32mI (139) boot: Loaded app from partition at offset 0x10000[0m
+[0;32mI (145) octal_psram: vendor id    : 0x0d (AP)[0m
+[0;32mI (145) octal_psram: dev id       : 0x02 (generation 3)[0m
+[0;32mI (145) octal_psram: density      : 0x03 (64 Mbit)[0m
+[0;32mI (147) octal_psram: good-die     : 0x01 (Pass)[0m
+[0;32mI (151) octal_psram: Latency      : 0x01 (Fixed)[0m
+[0;32mI (156) octal_psram: VCC          : 0x01 (3V)[0m
+[0;32mI (160) octal_psram: SRF          : 0x01 (Fast Refresh)[0m
+[0;32mI (165) octal_psram: BurstType    : 0x01 (Hybrid Wrap)[0m
+[0;32mI (170) octal_psram: BurstLen     : 0x01 (32 Byte)[0m
+[0;32mI (174) octal_psram: Readlatency  : 0x02 (10 cycles@Fixed)[0m
+[0;32mI (179) octal_psram: DriveStrength: 0x00 (1/1)[0m
+[0;32mI (183) MSPI Timing: Enter psram timing tuning[0m
+[0;32mI (188) esp_psram: Found 8MB PSRAM device[0m
+[0;32mI (191) esp_psram: Speed: 80MHz[0m
+[0;32mI (194) cpu_start: Multicore app[0m
+[0;32mI (610) esp_psram: SPI SRAM memory test OK[0m
+[0;32mI (619) cpu_start: GPIO 44 and 43 are used as console UART I/O pins[0m
+[0;32mI (619) cpu_start: Pro cpu start user code[0m
+[0;32mI (619) cpu_start: cpu freq: 240000000 Hz[0m
+[0;32mI (621) app_init: Application information:[0m
+[0;32mI (625) app_init: Project name:     esp32craft-project[0m
+[0;32mI (630) app_init: App version:      f126e1b[0m
+[0;32mI (633) app_init: Compile time:     Dec 10 2026 20:42:13[0m
+[0;32mI (638) app_init: ELF file SHA256:  aada4edae...[0m
+[0;32mI (643) app_init: ESP-IDF:          v6.3-dev-133-g37e9033d4ce[0m
+[0;32mI (648) efuse_init: Min chip rev:     v0.0[0m
+[0;32mI (652) efuse_init: Max chip rev:     v0.99 [0m
+[0;32mI (656) efuse_init: Chip rev:         v0.2[0m
+[0;32mI (660) heap_init: Initializing. RAM available for dynamic allocation:[0m
+[0;32mI (666) heap_init: At 3FCB4650 len 000350C0 (212 KiB): RAM[0m
+[0;32mI (671) heap_init: At 3FCE9710 len 00005724 (21 KiB): RAM[0m
+[0;32mI (676) heap_init: At 3FCF0000 len 00008000 (32 KiB): DRAM[0m
+[0;32mI (682) heap_init: At 600FE000 len 00001FE8 (7 KiB): RTCRAM[0m
+[0;32mI (687) esp_psram: Adding pool of 8192K of PSRAM memory to heap allocator[0m
+[0;32mI (694) spi_flash: detected chip: generic[0m
+[0;32mI (697) spi_flash: flash io: dio[0m
+[0;32mI (701) sleep_gpio: Configure to isolate all GPIO pins in sleep state[0m
+[0;32mI (707) sleep_gpio: Enable automatic switching of GPIO sleep configuration[0m
+[0;32mI (713) main_task: Started on CPU0[0m
+[0;32mI (713) main_task: Calling app_main()[0m
+[0;32mI (723) app_main: ESPcraft: Initializing voxel engine for ESP32-S3...[0m
+[0;32mI (1323) display: ILI9341 initialized on SPI2 @ 40000000 Hz, 320x240 landscape[0m
+[0;32mI (1333) display: Double-buffered framebuffers (153600 bytes each) + z-buffer in PSRAM (320x240), 10240-byte DMA bounce x2[0m
+[0;32mI (1333) input: Input init: USB-CDC (Serial/JTAG) + GPIO stubs ready[0m
+[0;32mI (1343) camera: Camera init: pos=(4.00, 6.00, 4.00) yaw=45.00 pitch=-20.00[0m
+[0;32mI (1343) world: World seed: 1536150821 (set WORLD_SEED in menuconfig to reuse it)[0m
+[0;32mI (1433) world: World generated: 64x32x64 (128 KiB)[0m
+[0;32mI (1433) renderer: Renderer init: FB=0x3c056998 ZBUF=0x3c07c99c[0m
+[0;32mI (1433) greedy_mesh: Greedy mesh initialized: 8192 quads capacity[0m
+[0;32mI (1443) renderer: Greedy mesh write buffer allocated: 8192 quads capacity[0m
+[0;32mI (1443) renderer: Worker task created on core 1[0m
+[0;32mI (1453) simd_test: Starting ESP32-S3 SIMD (MAC16/MUL16) Validation Tests[0m
+[0;32mI (1453) simd_test: Test size: 1024 elements, Iterations: 10[0m
+[0;32mI (1463) simd_test: MAC16/MUL16 enabled (core ISA)[0m
+[0;32mI (1463) simd_test: === Test 1: MUL16S Vector Multiply ===[0m
+[0;32mI (1473) simd_test:   Running scalar benchmark first...[0m
+[0;32mI (1473) simd_test:     a=0x3fcee0a0 b=0x3fcbd5e0 dst_simd=0x3fcbde00 dst_scalar=0x3fcbee20 len=1024[0m
+[0;32mI (1483) simd_test:     iter 0[0m
+[0;32mI (1493) simd_test:     iter 1[0m
+[0;32mI (1493) simd_test:     iter 2[0m
+[0;32mI (1493) simd_test:     iter 3[0m
+[0;32mI (1493) simd_test:     iter 4[0m
+[0;32mI (1503) simd_test:     iter 5[0m
+[0;32mI (1503) simd_test:     iter 6[0m
+[0;32mI (1503) simd_test:     iter 7[0m
+[0;32mI (1503) simd_test:     iter 8[0m
+[0;32mI (1513) simd_test:     iter 9[0m
+[0;32mI (1513) simd_test:   scalar: 2766.90 us/iter (10 iterations)[0m
+[0;32mI (1523) simd_test:   Scalar benchmark done[0m
+[0;32mI (1523) simd_test:   Running SIMD benchmark...[0m
+[0;32mI (1523) simd_test:     iter 0[0m
+[0;32mI (1533) simd_test:     iter 1[0m
+[0;32mI (1533) simd_test:     iter 2[0m
+[0;32mI (1533) simd_test:     iter 3[0m
+[0;32mI (1533) simd_test:     iter 4[0m
+[0;32mI (1543) simd_test:     iter 5[0m
+[0;32mI (1543) simd_test:     iter 6[0m
+[0;32mI (1543) simd_test:     iter 7[0m
+[0;32mI (1553) simd_test:     iter 8[0m
+[0;32mI (1553) simd_test:     iter 9[0m
+[0;32mI (1553) simd_test: MUL16S Vector Multiply: 2780.70 us/iter (10 iterations)[0m
+[0;32mI (1563) simd_test:   SIMD benchmark done[0m
+[0;32mI (1563) simd_test:   Test 1 complete[0m
+[0;32mI (1573) simd_test: === Test 2: MUL16U Vector Multiply ===[0m
+[0;32mI (1573) simd_test:     iter 0[0m
+[0;32mI (1573) simd_test:     iter 1[0m
+[0;32mI (1583) simd_test:     iter 2[0m
+[0;32mI (1583) simd_test:     iter 3[0m
+[0;32mI (1583) simd_test:     iter 4[0m
+[0;32mI (1583) simd_test:     iter 5[0m
+[0;32mI (1593) simd_test:     iter 6[0m
+[0;32mI (1593) simd_test:     iter 7[0m
+[0;32mI (1593) simd_test:     iter 8[0m
+[0;32mI (1603) simd_test:     iter 9[0m
+[0;32mI (1603) simd_test: MUL16U Vector Multiply: 2780.40 us/iter (10 iterations)[0m
+[0;32mI (1603) simd_test:     iter 0[0m
+[0;32mI (1613) simd_test:     iter 1[0m
+[0;32mI (1613) simd_test:     iter 2[0m
+[0;32mI (1613) simd_test:     iter 3[0m
+[0;32mI (1623) simd_test:     iter 4[0m
+[0;32mI (1623) simd_test:     iter 5[0m
+[0;32mI (1623) simd_test:     iter 6[0m
+[0;32mI (1623) simd_test:     iter 7[0m
+[0;32mI (1633) simd_test:     iter 8[0m
+[0;32mI (1633) simd_test:     iter 9[0m
+[0;32mI (1633) simd_test:   scalar: 2769.70 us/iter (10 iterations)[0m
+[0;32mI (1643) simd_test: === Test 3: MAC16 Accumulator (signed) ===[0m
+[0;32mI (1643) simd_test: MAC16 Accumulator (signed): 43.10 us/iter (10 iterations)[0m
+[0;32mI (1653) simd_test:   scalar: 0.20 us/iter (10 iterations)[0m
+[0;32mI (1663) simd_test:   Result: PASS (sum=1805713920)[0m
+[0;32mI (1663) simd_test: === Test 4: MAC16 Accumulator (unsigned) ===[0m
+[0;32mI (1673) simd_test: MAC16 Accumulator (unsigned): 5.80 us/iter (10 iterations)[0m
+[0;32mI (1673) simd_test:   scalar: 0.10 us/iter (10 iterations)[0m
+[0;33mW (1683) simd_test:   Result: KNOWN FAIL (simd=3584596, scalar=153971392) - documented unsigned MAC16 issue[0m
+[0;32mI (1693) simd_test: === Test 5: RGB565 MUL Blend (alpha=128) ===[0m
+[0;32mI (1703) simd_test: RGB565 MUL Blend (alpha=128): 163.00 us/iter (10 iterations)[0m
+Guru Meditation Error: Core  0 panic'ed (LoadProhibited). Exception was unhandled.
+
+Core  0 register dump:
+PC      : 0x4201a1c7  PS      : 0x00060f30  A0      : 0x82012fc2  A1      : 0x3fcb6a30  
+--- 0x4201a1c7: scalar_rgb565_mul_blend at /home/superuser/esp32craft-project/main/simd_test.c:96
+A2      : 0x3c0261dc  A3      : 0x000006a7  A4      : 0x3fcc3720  A5      : 0x7804c670  
+A6      : 0x00000080  A7      : 0x3c026338  A8      : 0x803776a0  A9      : 0x00006973  
+A10     : 0x000f84cb  A11     : 0x3c026338  A12     : 0x0000007f  A13     : 0x0000000c  
+A14     : 0x3fcc2ee0  A15     : 0x3fcc3700  SAR     : 0x00000004  EXCCAUSE: 0x0000001c  
+EXCVADDR: 0x000006a7  LBEG    : 0x4201a1c4  LEND    : 0x4201a212  LCOUNT  : 0x3c026337  
+--- 0x4201a1c4: scalar_rgb565_mul_blend at /home/superuser/esp32craft-project/main/simd_test.c:95
+--- 0x4201a212: scalar_rgb565_mul_blend at /home/superuser/esp32craft-project/main/simd_test.c:105
+
+
+Backtrace: 0x4201a1c4:0x3fcb6a30 0x42012fbf:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 |<-CONTINUES
+--- 0x4201a1c4: scalar_rgb565_mul_blend at /home/superuser/esp32craft-project/main/simd_test.c:95
+--- 0x42012fbf: call_scalar_blend at /home/superuser/esp32craft-project/main/simd_test.c:451(inlined by) run_test_case at /home/superuser/esp32craft-project/main/simd_test.c:721(inlined by) simd_test_run_all at /home/superuser/esp32craft-project/main/simd_test.c:930
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+
+
+
+
+ELF file SHA256: aada4edae
+
+Rebooting...
+ESP-ROM:esp32s3-20210327
+Build:Mar 27 2021
+rst:0xc (RTC_SW_CPU_RST),boot:0x8 (SPI_FAST_FLASH_BOOT)
+Saved PC:0x4038001c
+--- 0x4038001c: esp_restart_noos at /home/superuser/esp-idf/components/esp_system/port/soc/esp32s3/system_internal.c:172
+SPIWP:0xee
+mode:DIO, clock div:1
+load:0x3fce2820,len:0x1490
+load:0x403c8700,len:0xd4c
+--- 0x403c8700: _stext at ??:?
+load:0x403cb700,len:0x2ea0
+entry 0x403c88e8
+--- 0x403c88e8: call_start_cpu0 at /home/superuser/esp-idf/components/bootloader/subproject/main/bootloader_start.c:27
+[0;32mI (24) boot: ESP-IDF v6.3-dev-133-g37e9033d4ce 2nd stage bootloader[0m
+[0;32mI (24) boot: compile time Dec  9 2026 21:41:46[0m
+[0;32mI (24) boot: chip revision: v0.2[0m
+[0;32mI (26) boot.esp32s3: Boot SPI Speed : 80MHz[0m
+[0;32mI (29) boot.esp32s3: SPI Mode       : DIO[0m
+[0;32mI (33) boot.esp32s3: SPI Flash Size : 16MB[0m
+[0;32mI (37) boot: Partition Table:[0m
+[0;32mI (40) boot: ## Label            Usage          Type ST Offset   Length[0m
+[0;32mI (46) boot:  0 nvs              WiFi data        01 02 00009000 00006000[0m
+[0;32mI (53) boot:  1 phy_init         RF data          01 01 0000f000 00001000[0m
+[0;32mI (59) boot:  2 factory          factory app      00 00 00010000 00100000[0m
+[0;32mI (66) esp_image: segment 0: paddr=00010020 vaddr=3c020020 size=0e9f0h ( 59888) map[0m
+[0;32mI (84) esp_image: segment 1: paddr=0001ea18 vaddr=3fc95200 size=01600h (  5632) load[0m
+[0;32mI (86) esp_image: segment 2: paddr=00020020 vaddr=42000020 size=1f630h (128560) map[0m
+[0;32mI (111) esp_image: segment 3: paddr=0003f658 vaddr=3fc96800 size=022b8h (  8888) load[0m
+[0;32mI (114) esp_image: segment 4: paddr=00041918 vaddr=40374000 size=1115ch ( 69980) load[0m
+[0;32mI (131) esp_image: segment 5: paddr=00052a7c vaddr=50000000 size=00024h (    36) load[0m
+[0;32mI (139) boot: Loaded app from partition at offset 0x10000[0m
+[0;32mI (145) octal_psram: vendor id    : 0x0d (AP)[0m
+[0;32mI (145) octal_psram: dev id       : 0x02 (generation 3)[0m
+[0;32mI (145) octal_psram: density      : 0x03 (64 Mbit)[0m
+[0;32mI (147) octal_psram: good-die     : 0x01 (Pass)[0m
+[0;32mI (151) octal_psram: Latency      : 0x01 (Fixed)[0m
+[0;32mI (156) octal_psram: VCC          : 0x01 (3V)[0m
+[0;32mI (160) octal_psram: SRF          : 0x01 (Fast Refresh)[0m
+[0;32mI (165) octal_psram: BurstType    : 0x01 (Hybrid Wrap)[0m
+[0;32mI (170) octal_psram: BurstLen     : 0x01 (32 Byte)[0m
+[0;32mI (174) octal_psram: Readlatency  : 0x02 (10 cycles@Fixed)[0m
+[0;32mI (179) octal_psram: DriveStrength: 0x00 (1/1)[0m
+[0;32mI (183) MSPI Timing: Enter psram timing tuning[0m
+[0;32mI (188) esp_psram: Found 8MB PSRAM device[0m
+[0;32mI (191) esp_psram: Speed: 80MHz[0m
+[0;32mI (194) cpu_start: Multicore app[0m
+[0;32mI (610) esp_psram: SPI SRAM memory test OK[0m
+[0;32mI (619) cpu_start: GPIO 44 and 43 are used as console UART I/O pins[0m
+[0;32mI (619) cpu_start: Pro cpu start user code[0m
+[0;32mI (619) cpu_start: cpu freq: 240000000 Hz[0m
+[0;32mI (621) app_init: Application information:[0m
+[0;32mI (625) app_init: Project name:     esp32craft-project[0m
+[0;32mI (630) app_init: App version:      f126e1b[0m
+[0;32mI (633) app_init: Compile time:     Dec 10 2026 20:42:13[0m
+[0;32mI (638) app_init: ELF file SHA256:  aada4edae...[0m
+[0;32mI (643) app_init: ESP-IDF:          v6.3-dev-133-g37e9033d4ce[0m
+[0;32mI (648) efuse_init: Min chip rev:     v0.0[0m
+[0;32mI (652) efuse_init: Max chip rev:     v0.99 [0m
+[0;32mI (656) efuse_init: Chip rev:         v0.2[0m
+[0;32mI (660) heap_init: Initializing. RAM available for dynamic allocation:[0m
+[0;32mI (666) heap_init: At 3FCB4650 len 000350C0 (212 KiB): RAM[0m
+[0;32mI (671) heap_init: At 3FCE9710 len 00005724 (21 KiB): RAM[0m
+[0;32mI (676) heap_init: At 3FCF0000 len 00008000 (32 KiB): DRAM[0m
+[0;32mI (682) heap_init: At 600FE000 len 00001FE8 (7 KiB): RTCRAM[0m
+[0;32mI (687) esp_psram: Adding pool of 8192K of PSRAM memory to heap allocator[0m
+[0;32mI (694) spi_flash: detected chip: generic[0m
+[0;32mI (697) spi_flash: flash io: dio[0m
+[0;32mI (701) sleep_gpio: Configure to isolate all GPIO pins in sleep state[0m
+[0;32mI (707) sleep_gpio: Enable automatic switching of GPIO sleep configuration[0m
+[0;32mI (713) main_task: Started on CPU0[0m
+[0;32mI (713) main_task: Calling app_main()[0m
+[0;32mI (723) app_main: ESPcraft: Initializing voxel engine for ESP32-S3...[0m
+[0;32mI (1323) display: ILI9341 initialized on SPI2 @ 40000000 Hz, 320x240 landscape[0m
+[0;32mI (1333) display: Double-buffered framebuffers (153600 bytes each) + z-buffer in PSRAM (320x240), 10240-byte DMA bounce x2[0m
+[0;32mI (1333) input: Input init: USB-CDC (Serial/JTAG) + GPIO stubs ready[0m
+[0;32mI (1343) camera: Camera init: pos=(4.00, 6.00, 4.00) yaw=45.00 pitch=-20.00[0m
+[0;32mI (1343) world: World seed: 1814502439 (set WORLD_SEED in menuconfig to reuse it)[0m
+[0;32mI (1433) world: World generated: 64x32x64 (128 KiB)[0m
+[0;32mI (1433) renderer: Renderer init: FB=0x3c056998 ZBUF=0x3c07c99c[0m
+[0;32mI (1433) greedy_mesh: Greedy mesh initialized: 8192 quads capacity[0m
+[0;32mI (1443) renderer: Greedy mesh write buffer allocated: 8192 quads capacity[0m
+[0;32mI (1443) renderer: Worker task created on core 1[0m
+[0;32mI (1453) simd_test: Starting ESP32-S3 SIMD (MAC16/MUL16) Validation Tests[0m
+[0;32mI (1453) simd_test: Test size: 1024 elements, Iterations: 10[0m
+[0;32mI (1463) simd_test: MAC16/MUL16 enabled (core ISA)[0m
+[0;32mI (1463) simd_test: === Test 1: MUL16S Vector Multiply ===[0m
+[0;32mI (1473) simd_test:   Running scalar benchmark first...[0m
+[0;32mI (1473) simd_test:     a=0x3fcee0a0 b=0x3fcbd5e0 dst_simd=0x3fcbde00 dst_scalar=0x3fcbee20 len=1024[0m
+[0;32mI (1483) simd_test:     iter 0[0m
+[0;32mI (1493) simd_test:     iter 1[0m
+[0;32mI (1493) simd_test:     iter 2[0m
+[0;32mI (1493) simd_test:     iter 3[0m
+[0;32mI (1493) simd_test:     iter 4[0m
+[0;32mI (1503) simd_test:     iter 5[0m
+[0;32mI (1503) simd_test:     iter 6[0m
+[0;32mI (1503) simd_test:     iter 7[0m
+[0;32mI (1503) simd_test:     iter 8[0m
+[0;32mI (1513) simd_test:     iter 9[0m
+[0;32mI (1513) simd_test:   scalar: 2766.70 us/iter (10 iterations)[0m
+[0;32mI (1523) simd_test:   Scalar benchmark done[0m
+[0;32mI (1523) simd_test:   Running SIMD benchmark...[0m
+[0;32mI (1523) simd_test:     iter 0[0m
+[0;32mI (1533) simd_test:     iter 1[0m
+[0;32mI (1533) simd_test:     iter 2[0m
+[0;32mI (1533) simd_test:     iter 3[0m
+[0;32mI (1533) simd_test:     iter 4[0m
+[0;32mI (1543) simd_test:     iter 5[0m
+[0;32mI (1543) simd_test:     iter 6[0m
+[0;32mI (1543) simd_test:     iter 7[0m
+[0;32mI (1553) simd_test:     iter 8[0m
+[0;32mI (1553) simd_test:     iter 9[0m
+[0;32mI (1553) simd_test: MUL16S Vector Multiply: 2780.60 us/iter (10 iterations)[0m
+[0;32mI (1563) simd_test:   SIMD benchmark done[0m
+[0;32mI (1563) simd_test:   Test 1 complete[0m
+[0;32mI (1573) simd_test: === Test 2: MUL16U Vector Multiply ===[0m
+[0;32mI (1573) simd_test:     iter 0[0m
+[0;32mI (1573) simd_test:     iter 1[0m
+[0;32mI (1583) simd_test:     iter 2[0m
+[0;32mI (1583) simd_test:     iter 3[0m
+[0;32mI (1583) simd_test:     iter 4[0m
+[0;32mI (1583) simd_test:     iter 5[0m
+[0;32mI (1593) simd_test:     iter 6[0m
+[0;32mI (1593) simd_test:     iter 7[0m
+[0;32mI (1593) simd_test:     iter 8[0m
+[0;32mI (1603) simd_test:     iter 9[0m
+[0;32mI (1603) simd_test: MUL16U Vector Multiply: 2780.40 us/iter (10 iterations)[0m
+[0;32mI (1613) simd_test:     iter 0[0m
+[0;32mI (1613) simd_test:     iter 1[0m
+[0;32mI (1613) simd_test:     iter 2[0m
+[0;32mI (1613) simd_test:     iter 3[0m
+[0;32mI (1623) simd_test:     iter 4[0m
+[0;32mI (1623) simd_test:     iter 5[0m
+[0;32mI (1623) simd_test:     iter 6[0m
+[0;32mI (1623) simd_test:     iter 7[0m
+[0;32mI (1633) simd_test:     iter 8[0m
+[0;32mI (1633) simd_test:     iter 9[0m
+[0;32mI (1633) simd_test:   scalar: 2766.00 us/iter (10 iterations)[0m
+[0;32mI (1643) simd_test: === Test 3: MAC16 Accumulator (signed) ===[0m
+[0;32mI (1643) simd_test: MAC16 Accumulator (signed): 43.10 us/iter (10 iterations)[0m
+[0;32mI (1653) simd_test:   scalar: 0.10 us/iter (10 iterations)[0m
+[0;32mI (1663) simd_test:   Result: PASS (sum=1805713920)[0m
+[0;32mI (1663) simd_test: === Test 4: MAC16 Accumulator (unsigned) ===[0m
+[0;32mI (1673) simd_test: MAC16 Accumulator (unsigned): 5.70 us/iter (10 iterations)[0m
+[0;32mI (1673) simd_test:   scalar: 0.10 us/iter (10 iterations)[0m
+[0;33mW (1683) simd_test:   Result: KNOWN FAIL (simd=3584596, scalar=153971392) - documented unsigned MAC16 issue[0m
+[0;32mI (1693) simd_test: === Test 5: RGB565 MUL Blend (alpha=128) ===[0m
+[0;32mI (1703) simd_test: RGB565 MUL Blend (alpha=128): 145.10 us/iter (10 iterations)[0m
+Guru Meditation Error: Core  0 panic'ed (LoadProhibited). Exception was unhandled.
+
+Core  0 register dump:
+PC      : 0x4201a1c7  PS      : 0x00060f30  A0      : 0x82012fc2  A1      : 0x3fcb6a30  
+--- 0x4201a1c7: scalar_rgb565_mul_blend at /home/superuser/esp32craft-project/main/simd_test.c:96
+A2      : 0x3c0261dc  A3      : 0x000006a7  A4      : 0x3fcc3720  A5      : 0x7804c670  
+A6      : 0x00000080  A7      : 0x3c026338  A8      : 0x803776a0  A9      : 0x00006973  
+A10     : 0x000f8582  A11     : 0x3c026338  A12     : 0x0000007f  A13     : 0x0000000c  
+A14     : 0x3fcc2ee0  A15     : 0x3fcc3700  SAR     : 0x00000004  EXCCAUSE: 0x0000001c  
+EXCVADDR: 0x000006a7  LBEG    : 0x4201a1c4  LEND    : 0x4201a212  LCOUNT  : 0x3c026337  
+--- 0x4201a1c4: scalar_rgb565_mul_blend at /home/superuser/esp32craft-project/main/simd_test.c:95
+--- 0x4201a212: scalar_rgb565_mul_blend at /home/superuser/esp32craft-project/main/simd_test.c:105
+
+
+Backtrace: 0x4201a1c4:0x3fcb6a30 0x42012fbf:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 |<-CONTINUES
+--- 0x4201a1c4: scalar_rgb565_mul_blend at /home/superuser/esp32craft-project/main/simd_test.c:95
+--- 0x42012fbf: call_scalar_blend at /home/superuser/esp32craft-project/main/simd_test.c:451(inlined by) run_test_case at /home/superuser/esp32craft-project/main/simd_test.c:721(inlined by) simd_test_run_all at /home/superuser/esp32craft-project/main/simd_test.c:930
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+
+
+
+
+ELF file SHA256: aada4edae
+
+Rebooting...
+ESP-ROM:esp32s3-20210327
+Build:Mar 27 2021
+rst:0xc (RTC_SW_CPU_RST),boot:0x8 (SPI_FAST_FLASH_BOOT)
+Saved PC:0x4038001c
+--- 0x4038001c: esp_restart_noos at /home/superuser/esp-idf/components/esp_system/port/soc/esp32s3/system_internal.c:172
+SPIWP:0xee
+mode:DIO, clock div:1
+load:0x3fce2820,len:0x1490
+load:0x403c8700,len:0xd4c
+--- 0x403c8700: _stext at ??:?
+load:0x403cb700,len:0x2ea0
+entry 0x403c88e8
+--- 0x403c88e8: call_start_cpu0 at /home/superuser/esp-idf/components/bootloader/subproject/main/bootloader_start.c:27
+[0;32mI (24) boot: ESP-IDF v6.3-dev-133-g37e9033d4ce 2nd stage bootloader[0m
+[0;32mI (24) boot: compile time Dec  9 2026 21:41:46[0m
+[0;32mI (24) boot: chip revision: v0.2[0m
+[0;32mI (26) boot.esp32s3: Boot SPI Speed : 80MHz[0m
+[0;32mI (29) boot.esp32s3: SPI Mode       : DIO[0m
+[0;32mI (33) boot.esp32s3: SPI Flash Size : 16MB[0m
+[0;32mI (37) boot: Partition Table:[0m
+[0;32mI (40) boot: ## Label            Usage          Type ST Offset   Length[0m
+[0;32mI (46) boot:  0 nvs              WiFi data        01 02 00009000 00006000[0m
+[0;32mI (53) boot:  1 phy_init         RF data          01 01 0000f000 00001000[0m
+[0;32mI (59) boot:  2 factory          factory app      00 00 00010000 00100000[0m
+[0;32mI (66) esp_image: segment 0: paddr=00010020 vaddr=3c020020 size=0e9f0h ( 59888) map[0m
+[0;32mI (84) esp_image: segment 1: paddr=0001ea18 vaddr=3fc95200 size=01600h (  5632) load[0m
+[0;32mI (86) esp_image: segment 2: paddr=00020020 vaddr=42000020 size=1f630h (128560) map[0m
+[0;32mI (111) esp_image: segment 3: paddr=0003f658 vaddr=3fc96800 size=022b8h (  8888) load[0m
+[0;32mI (114) esp_image: segment 4: paddr=00041918 vaddr=40374000 size=1115ch ( 69980) load[0m
+[0;32mI (131) esp_image: segment 5: paddr=00052a7c vaddr=50000000 size=00024h (    36) load[0m
+[0;32mI (139) boot: Loaded app from partition at offset 0x10000[0m
+[0;32mI (145) octal_psram: vendor id    : 0x0d (AP)[0m
+[0;32mI (145) octal_psram: dev id       : 0x02 (generation 3)[0m
+[0;32mI (145) octal_psram: density      : 0x03 (64 Mbit)[0m
+[0;32mI (147) octal_psram: good-die     : 0x01 (Pass)[0m
+[0;32mI (151) octal_psram: Latency      : 0x01 (Fixed)[0m
+[0;32mI (156) octal_psram: VCC          : 0x01 (3V)[0m
+[0;32mI (160) octal_psram: SRF          : 0x01 (Fast Refresh)[0m
+[0;32mI (165) octal_psram: BurstType    : 0x01 (Hybrid Wrap)[0m
+[0;32mI (170) octal_psram: BurstLen     : 0x01 (32 Byte)[0m
+[0;32mI (174) octal_psram: Readlatency  : 0x02 (10 cycles@Fixed)[0m
+[0;32mI (179) octal_psram: DriveStrength: 0x00 (1/1)[0m
+[0;32mI (183) MSPI Timing: Enter psram timing tuning[0m
+[0;32mI (188) esp_psram: Found 8MB PSRAM device[0m
+[0;32mI (191) esp_psram: Speed: 80MHz[0m
+[0;32mI (194) cpu_start: Multicore app[0m
+[0;32mI (610) esp_psram: SPI SRAM memory test OK[0m
+[0;32mI (619) cpu_start: GPIO 44 and 43 are used as console UART I/O pins[0m
+[0;32mI (619) cpu_start: Pro cpu start user code[0m
+[0;32mI (619) cpu_start: cpu freq: 240000000 Hz[0m
+[0;32mI (621) app_init: Application information:[0m
+[0;32mI (625) app_init: Project name:     esp32craft-project[0m
+[0;32mI (630) app_init: App version:      f126e1b[0m
+[0;32mI (633) app_init: Compile time:     Dec 10 2026 20:42:13[0m
+[0;32mI (638) app_init: ELF file SHA256:  aada4edae...[0m
+[0;32mI (643) app_init: ESP-IDF:          v6.3-dev-133-g37e9033d4ce[0m
+[0;32mI (648) efuse_init: Min chip rev:     v0.0[0m
+[0;32mI (652) efuse_init: Max chip rev:     v0.99 [0m
+[0;32mI (656) efuse_init: Chip rev:         v0.2[0m
+[0;32mI (660) heap_init: Initializing. RAM available for dynamic allocation:[0m
+[0;32mI (666) heap_init: At 3FCB4650 len 000350C0 (212 KiB): RAM[0m
+[0;32mI (671) heap_init: At 3FCE9710 len 00005724 (21 KiB): RAM[0m
+[0;32mI (676) heap_init: At 3FCF0000 len 00008000 (32 KiB): DRAM[0m
+[0;32mI (682) heap_init: At 600FE000 len 00001FE8 (7 KiB): RTCRAM[0m
+[0;32mI (687) esp_psram: Adding pool of 8192K of PSRAM memory to heap allocator[0m
+[0;32mI (694) spi_flash: detected chip: generic[0m
+[0;32mI (697) spi_flash: flash io: dio[0m
+[0;32mI (701) sleep_gpio: Configure to isolate all GPIO pins in sleep state[0m
+[0;32mI (707) sleep_gpio: Enable automatic switching of GPIO sleep configuration[0m
+[0;32mI (713) main_task: Started on CPU0[0m
+[0;32mI (713) main_task: Calling app_main()[0m
+[0;32mI (723) app_main: ESPcraft: Initializing voxel engine for ESP32-S3...[0m
+[0;32mI (1323) display: ILI9341 initialized on SPI2 @ 40000000 Hz, 320x240 landscape[0m
+[0;32mI (1333) display: Double-buffered framebuffers (153600 bytes each) + z-buffer in PSRAM (320x240), 10240-byte DMA bounce x2[0m
+[0;32mI (1333) input: Input init: USB-CDC (Serial/JTAG) + GPIO stubs ready[0m
+[0;32mI (1343) camera: Camera init: pos=(4.00, 6.00, 4.00) yaw=45.00 pitch=-20.00[0m
+[0;32mI (1343) world: World seed: 553398438 (set WORLD_SEED in menuconfig to reuse it)[0m
+[0;32mI (1433) world: World generated: 64x32x64 (128 KiB)[0m
+[0;32mI (1433) renderer: Renderer init: FB=0x3c056998 ZBUF=0x3c07c99c[0m
+[0;32mI (1433) greedy_mesh: Greedy mesh initialized: 8192 quads capacity[0m
+[0;32mI (1443) renderer: Greedy mesh write buffer allocated: 8192 quads capacity[0m
+[0;32mI (1443) renderer: Worker task created on core 1[0m
+[0;32mI (1453) simd_test: Starting ESP32-S3 SIMD (MAC16/MUL16) Validation Tests[0m
+[0;32mI (1453) simd_test: Test size: 1024 elements, Iterations: 10[0m
+[0;32mI (1463) simd_test: MAC16/MUL16 enabled (core ISA)[0m
+[0;32mI (1463) simd_test: === Test 1: MUL16S Vector Multiply ===[0m
+[0;32mI (1473) simd_test:   Running scalar benchmark first...[0m
+[0;32mI (1473) simd_test:     a=0x3fcee0a0 b=0x3fcbd5e0 dst_simd=0x3fcbde00 dst_scalar=0x3fcbee20 len=1024[0m
+[0;32mI (1483) simd_test:     iter 0[0m
+[0;32mI (1493) simd_test:     iter 1[0m
+[0;32mI (1493) simd_test:     iter 2[0m
+[0;32mI (1493) simd_test:     iter 3[0m
+[0;32mI (1493) simd_test:     iter 4[0m
+[0;32mI (1503) simd_test:     iter 5[0m
+[0;32mI (1503) simd_test:     iter 6[0m
+[0;32mI (1503) simd_test:     iter 7[0m
+[0;32mI (1503) simd_test:     iter 8[0m
+[0;32mI (1513) simd_test:     iter 9[0m
+[0;32mI (1513) simd_test:   scalar: 2767.30 us/iter (10 iterations)[0m
+[0;32mI (1523) simd_test:   Scalar benchmark done[0m
+[0;32mI (1523) simd_test:   Running SIMD benchmark...[0m
+[0;32mI (1523) simd_test:     iter 0[0m
+[0;32mI (1533) simd_test:     iter 1[0m
+[0;32mI (1533) simd_test:     iter 2[0m
+[0;32mI (1533) simd_test:     iter 3[0m
+[0;32mI (1533) simd_test:     iter 4[0m
+[0;32mI (1543) simd_test:     iter 5[0m
+[0;32mI (1543) simd_test:     iter 6[0m
+[0;32mI (1543) simd_test:     iter 7[0m
+[0;32mI (1553) simd_test:     iter 8[0m
+[0;32mI (1553) simd_test:     iter 9[0m
+[0;32mI (1553) simd_test: MUL16S Vector Multiply: 2780.70 us/iter (10 iterations)[0m
+[0;32mI (1563) simd_test:   SIMD benchmark done[0m
+[0;32mI (1563) simd_test:   Test 1 complete[0m
+[0;32mI (1573) simd_test: === Test 2: MUL16U Vector Multiply ===[0m
+[0;32mI (1573) simd_test:     iter 0[0m
+[0;32mI (1573) simd_test:     iter 1[0m
+[0;32mI (1583) simd_test:     iter 2[0m
+[0;32mI (1583) simd_test:     iter 3[0m
+[0;32mI (1583) simd_test:     iter 4[0m
+[0;32mI (1583) simd_test:     iter 5[0m
+[0;32mI (1593) simd_test:     iter 6[0m
+[0;32mI (1593) simd_test:     iter 7[0m
+[0;32mI (1593) simd_test:     iter 8[0m
+[0;32mI (1603) simd_test:     iter 9[0m
+[0;32mI (1603) simd_test: MUL16U Vector Multiply: 2780.40 us/iter (10 iterations)[0m
+[0;32mI (1613) simd_test:     iter 0[0m
+[0;32mI (1613) simd_test:     iter 1[0m
+[0;32mI (1613) simd_test:     iter 2[0m
+[0;32mI (1613) simd_test:     iter 3[0m
+[0;32mI (1623) simd_test:     iter 4[0m
+[0;32mI (1623) simd_test:     iter 5[0m
+[0;32mI (1623) simd_test:     iter 6[0m
+[0;32mI (1623) simd_test:     iter 7[0m
+[0;32mI (1633) simd_test:     iter 8[0m
+[0;32mI (1633) simd_test:     iter 9[0m
+[0;32mI (1633) simd_test:   scalar: 2769.50 us/iter (10 iterations)[0m
+[0;32mI (1643) simd_test: === Test 3: MAC16 Accumulator (signed) ===[0m
+[0;32mI (1643) simd_test: MAC16 Accumulator (signed): 43.10 us/iter (10 iterations)[0m
+[0;32mI (1653) simd_test:   scalar: 0.10 us/iter (10 iterations)[0m
+[0;32mI (1663) simd_test:   Result: PASS (sum=1805713920)[0m
+[0;32mI (1663) simd_test: === Test 4: MAC16 Accumulator (unsigned) ===[0m
+[0;32mI (1673) simd_test: MAC16 Accumulator (unsigned): 5.70 us/iter (10 iterations)[0m
+[0;32mI (1673) simd_test:   scalar: 0.00 us/iter (10 iterations)[0m
+[0;33mW (1683) simd_test:   Result: KNOWN FAIL (simd=3584596, scalar=153971392) - documented unsigned MAC16 issue[0m
+[0;32mI (1693) simd_test: === Test 5: RGB565 MUL Blend (alpha=128) ===[0m
+[0;32mI (1703) simd_test: RGB565 MUL Blend (alpha=128): 145.20 us/iter (10 iterations)[0m
+Guru Meditation Error: Core  0 panic'ed (LoadProhibited). Exception was unhandled.
+
+Core  0 register dump:
+PC      : 0x4201a1c7  PS      : 0x00060f30  A0      : 0x82012fc2  A1      : 0x3fcb6a30  
+--- 0x4201a1c7: scalar_rgb565_mul_blend at /home/superuser/esp32craft-project/main/simd_test.c:96
+A2      : 0x3c0261dc  A3      : 0x000006a7  A4      : 0x3fcc3720  A5      : 0x7804c670  
+A6      : 0x00000080  A7      : 0x3c026338  A8      : 0x803776a0  A9      : 0x00006973  
+A10     : 0x000f8561  A11     : 0x3c026338  A12     : 0x0000007f  A13     : 0x0000000c  
+A14     : 0x3fcc2ee0  A15     : 0x3fcc3700  SAR     : 0x00000004  EXCCAUSE: 0x0000001c  
+EXCVADDR: 0x000006a7  LBEG    : 0x4201a1c4  LEND    : 0x4201a212  LCOUNT  : 0x3c026337  
+--- 0x4201a1c4: scalar_rgb565_mul_blend at /home/superuser/esp32craft-project/main/simd_test.c:95
+--- 0x4201a212: scalar_rgb565_mul_blend at /home/superuser/esp32craft-project/main/simd_test.c:105
+
+
+Backtrace: 0x4201a1c4:0x3fcb6a30 0x42012fbf:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 |<-CONTINUES
+--- 0x4201a1c4: scalar_rgb565_mul_blend at /home/superuser/esp32craft-project/main/simd_test.c:95
+--- 0x42012fbf: call_scalar_blend at /home/superuser/esp32craft-project/main/simd_test.c:451(inlined by) run_test_case at /home/superuser/esp32craft-project/main/simd_test.c:721(inlined by) simd_test_run_all at /home/superuser/esp32craft-project/main/simd_test.c:930
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+
+
+
+
+ELF file SHA256: aada4edae
+
+Rebooting...
+ESP-ROM:esp32s3-20210327
+Build:Mar 27 2021
+rst:0xc (RTC_SW_CPU_RST),boot:0x8 (SPI_FAST_FLASH_BOOT)
+Saved PC:0x4038001c
+--- 0x4038001c: esp_restart_noos at /home/superuser/esp-idf/components/esp_system/port/soc/esp32s3/system_internal.c:172
+SPIWP:0xee
+mode:DIO, clock div:1
+load:0x3fce2820,len:0x1490
+load:0x403c8700,len:0xd4c
+--- 0x403c8700: _stext at ??:?
+load:0x403cb700,len:0x2ea0
+entry 0x403c88e8
+--- 0x403c88e8: call_start_cpu0 at /home/superuser/esp-idf/components/bootloader/subproject/main/bootloader_start.c:27
+[0;32mI (24) boot: ESP-IDF v6.3-dev-133-g37e9033d4ce 2nd stage bootloader[0m
+[0;32mI (24) boot: compile time Dec  9 2026 21:41:46[0m
+[0;32mI (24) boot: chip revision: v0.2[0m
+[0;32mI (26) boot.esp32s3: Boot SPI Speed : 80MHz[0m
+[0;32mI (29) boot.esp32s3: SPI Mode       : DIO[0m
+[0;32mI (33) boot.esp32s3: SPI Flash Size : 16MB[0m
+[0;32mI (37) boot: Partition Table:[0m
+[0;32mI (40) boot: ## Label            Usage          Type ST Offset   Length[0m
+[0;32mI (46) boot:  0 nvs              WiFi data        01 02 00009000 00006000[0m
+[0;32mI (53) boot:  1 phy_init         RF data          01 01 0000f000 00001000[0m
+[0;32mI (59) boot:  2 factory          factory app      00 00 00010000 00100000[0m
+[0;32mI (66) esp_image: segment 0: paddr=00010020 vaddr=3c020020 size=0e9f0h ( 59888) map[0m
+[0;32mI (84) esp_image: segment 1: paddr=0001ea18 vaddr=3fc95200 size=01600h (  5632) load[0m
+[0;32mI (86) esp_image: segment 2: paddr=00020020 vaddr=42000020 size=1f630h (128560) map[0m
+[0;32mI (111) esp_image: segment 3: paddr=0003f658 vaddr=3fc96800 size=022b8h (  8888) load[0m
+[0;32mI (114) esp_image: segment 4: paddr=00041918 vaddr=40374000 size=1115ch ( 69980) load[0m
+[0;32mI (131) esp_image: segment 5: paddr=00052a7c vaddr=50000000 size=00024h (    36) load[0m
+[0;32mI (139) boot: Loaded app from partition at offset 0x10000[0m
+[0;32mI (145) octal_psram: vendor id    : 0x0d (AP)[0m
+[0;32mI (145) octal_psram: dev id       : 0x02 (generation 3)[0m
+[0;32mI (145) octal_psram: density      : 0x03 (64 Mbit)[0m
+[0;32mI (147) octal_psram: good-die     : 0x01 (Pass)[0m
+[0;32mI (151) octal_psram: Latency      : 0x01 (Fixed)[0m
+[0;32mI (156) octal_psram: VCC          : 0x01 (3V)[0m
+[0;32mI (160) octal_psram: SRF          : 0x01 (Fast Refresh)[0m
+[0;32mI (165) octal_psram: BurstType    : 0x01 (Hybrid Wrap)[0m
+[0;32mI (170) octal_psram: BurstLen     : 0x01 (32 Byte)[0m
+[0;32mI (174) octal_psram: Readlatency  : 0x02 (10 cycles@Fixed)[0m
+[0;32mI (179) octal_psram: DriveStrength: 0x00 (1/1)[0m
+[0;32mI (183) MSPI Timing: Enter psram timing tuning[0m
+[0;32mI (188) esp_psram: Found 8MB PSRAM device[0m
+[0;32mI (191) esp_psram: Speed: 80MHz[0m
+[0;32mI (194) cpu_start: Multicore app[0m
+[0;32mI (610) esp_psram: SPI SRAM memory test OK[0m
+[0;32mI (619) cpu_start: GPIO 44 and 43 are used as console UART I/O pins[0m
+[0;32mI (619) cpu_start: Pro cpu start user code[0m
+[0;32mI (619) cpu_start: cpu freq: 240000000 Hz[0m
+[0;32mI (621) app_init: Application information:[0m
+[0;32mI (625) app_init: Project name:     esp32craft-project[0m
+[0;32mI (630) app_init: App version:      f126e1b[0m
+[0;32mI (633) app_init: Compile time:     Dec 10 2026 20:42:13[0m
+[0;32mI (638) app_init: ELF file SHA256:  aada4edae...[0m
+[0;32mI (643) app_init: ESP-IDF:          v6.3-dev-133-g37e9033d4ce[0m
+[0;32mI (648) efuse_init: Min chip rev:     v0.0[0m
+[0;32mI (652) efuse_init: Max chip rev:     v0.99 [0m
+[0;32mI (656) efuse_init: Chip rev:         v0.2[0m
+[0;32mI (660) heap_init: Initializing. RAM available for dynamic allocation:[0m
+[0;32mI (666) heap_init: At 3FCB4650 len 000350C0 (212 KiB): RAM[0m
+[0;32mI (671) heap_init: At 3FCE9710 len 00005724 (21 KiB): RAM[0m
+[0;32mI (676) heap_init: At 3FCF0000 len 00008000 (32 KiB): DRAM[0m
+[0;32mI (682) heap_init: At 600FE000 len 00001FE8 (7 KiB): RTCRAM[0m
+[0;32mI (687) esp_psram: Adding pool of 8192K of PSRAM memory to heap allocator[0m
+[0;32mI (694) spi_flash: detected chip: generic[0m
+[0;32mI (697) spi_flash: flash io: dio[0m
+[0;32mI (701) sleep_gpio: Configure to isolate all GPIO pins in sleep state[0m
+[0;32mI (707) sleep_gpio: Enable automatic switching of GPIO sleep configuration[0m
+[0;32mI (713) main_task: Started on CPU0[0m
+[0;32mI (713) main_task: Calling app_main()[0m
+[0;32mI (723) app_main: ESPcraft: Initializing voxel engine for ESP32-S3...[0m
+[0;32mI (1323) display: ILI9341 initialized on SPI2 @ 40000000 Hz, 320x240 landscape[0m
+[0;32mI (1333) display: Double-buffered framebuffers (153600 bytes each) + z-buffer in PSRAM (320x240), 10240-byte DMA bounce x2[0m
+[0;32mI (1333) input: Input init: USB-CDC (Serial/JTAG) + GPIO stubs ready[0m
+[0;32mI (1343) camera: Camera init: pos=(4.00, 6.00, 4.00) yaw=45.00 pitch=-20.00[0m
+[0;32mI (1343) world: World seed: 426185388 (set WORLD_SEED in menuconfig to reuse it)[0m
+[0;32mI (1433) world: World generated: 64x32x64 (128 KiB)[0m
+[0;32mI (1433) renderer: Renderer init: FB=0x3c056998 ZBUF=0x3c07c99c[0m
+[0;32mI (1433) greedy_mesh: Greedy mesh initialized: 8192 quads capacity[0m
+[0;32mI (1443) renderer: Greedy mesh write buffer allocated: 8192 quads capacity[0m
+[0;32mI (1443) renderer: Worker task created on core 1[0m
+[0;32mI (1453) simd_test: Starting ESP32-S3 SIMD (MAC16/MUL16) Validation Tests[0m
+[0;32mI (1453) simd_test: Test size: 1024 elements, Iterations: 10[0m
+[0;32mI (1463) simd_test: MAC16/MUL16 enabled (core ISA)[0m
+[0;32mI (1463) simd_test: === Test 1: MUL16S Vector Multiply ===[0m
+[0;32mI (1473) simd_test:   Running scalar benchmark first...[0m
+[0;32mI (1473) simd_test:     a=0x3fcee0a0 b=0x3fcbd5e0 dst_simd=0x3fcbde00 dst_scalar=0x3fcbee20 len=1024[0m
+[0;32mI (1483) simd_test:     iter 0[0m
+[0;32mI (1493) simd_test:     iter 1[0m
+[0;32mI (1493) simd_test:     iter 2[0m
+[0;32mI (1493) simd_test:     iter 3[0m
+[0;32mI (1493) simd_test:     iter 4[0m
+[0;32mI (1503) simd_test:     iter 5[0m
+[0;32mI (1503) simd_test:     iter 6[0m
+[0;32mI (1503) simd_test:     iter 7[0m
+[0;32mI (1513) simd_test:     iter 8[0m
+[0;32mI (1513) simd_test:     iter 9[0m
+[0;32mI (1513) simd_test:   scalar: 2765.90 us/iter (10 iterations)[0m
+[0;32mI (1523) simd_test:   Scalar benchmark done[0m
+[0;32mI (1523) simd_test:   Running SIMD benchmark...[0m
+[0;32mI (1523) simd_test:     iter 0[0m
+[0;32mI (1533) simd_test:     iter 1[0m
+[0;32mI (1533) simd_test:     iter 2[0m
+[0;32mI (1533) simd_test:     iter 3[0m
+[0;32mI (1543) simd_test:     iter 4[0m
+[0;32mI (1543) simd_test:     iter 5[0m
+[0;32mI (1543) simd_test:     iter 6[0m
+[0;32mI (1543) simd_test:     iter 7[0m
+[0;32mI (1553) simd_test:     iter 8[0m
+[0;32mI (1553) simd_test:     iter 9[0m
+[0;32mI (1553) simd_test: MUL16S Vector Multiply: 2780.70 us/iter (10 iterations)[0m
+[0;32mI (1563) simd_test:   SIMD benchmark done[0m
+[0;32mI (1563) simd_test:   Test 1 complete[0m
+[0;32mI (1573) simd_test: === Test 2: MUL16U Vector Multiply ===[0m
+[0;32mI (1573) simd_test:     iter 0[0m
+[0;32mI (1573) simd_test:     iter 1[0m
+[0;32mI (1583) simd_test:     iter 2[0m
+[0;32mI (1583) simd_test:     iter 3[0m
+[0;32mI (1583) simd_test:     iter 4[0m
+Guru Meditation Error: Core  0 panic'ed (LoadProhibited). Exception was unhandled.
+
+Core  0 register dump:
+PC      : 0x4201a241  PS      : 0x00060f30  A0      : 0x82012a92  A1      : 0x3fcb6a50  
+--- 0x4201a241: test_mul16u_scalar at /home/superuser/esp32craft-project/main/simd_routines.S:91
+A2      : 0x00000005  A3      : 0x3fcc0660  A4      : 0x3fcc0e80  A5      : 0x00000639  
+A6      : 0x00000639  A7      : 0x00000005  A8      : 0x80382824  A9      : 0x3fcb69c0  
+A10     : 0x00000009  A11     : 0x3fcb6a30  A12     : 0x3fcc0660  A13     : 0x3fcc0e80  
+A14     : 0x00000dcb  A15     : 0x000043f2  SAR     : 0x00000004  EXCCAUSE: 0x0000001c  
+EXCVADDR: 0x00000005  LBEG    : 0x40054bf0  LEND    : 0x40054c0f  LCOUNT  : 0x00000000  
+--- 0x40054bf0: __divdf3 in ROM
+--- 0x40054c0f: __divdf3 in ROM
+
+
+Backtrace: 0x4201a23e:0x3fcb6a50 0x42012a8f:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 |<-CONTINUES
+--- 0x4201a23e: test_mul16u_scalar at /home/superuser/esp32craft-project/main/simd_routines.S:87
+--- 0x42012a8f: call_simd_vec4_u at /home/superuser/esp32craft-project/main/simd_test.c:423(inlined by) run_test_case at /home/superuser/esp32craft-project/main/simd_test.c:674(inlined by) simd_test_run_all at /home/superuser/esp32craft-project/main/simd_test.c:930
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+
+
+
+
+ELF file SHA256: aada4edae
+
+Rebooting...
+ESP-ROM:esp32s3-20210327
+Build:Mar 27 2021
+rst:0xc (RTC_SW_CPU_RST),boot:0x8 (SPI_FAST_FLASH_BOOT)
+Saved PC:0x4038001c
+--- 0x4038001c: esp_restart_noos at /home/superuser/esp-idf/components/esp_system/port/soc/esp32s3/system_internal.c:172
+SPIWP:0xee
+mode:DIO, clock div:1
+load:0x3fce2820,len:0x1490
+load:0x403c8700,len:0xd4c
+--- 0x403c8700: _stext at ??:?
+load:0x403cb700,len:0x2ea0
+entry 0x403c88e8
+--- 0x403c88e8: call_start_cpu0 at /home/superuser/esp-idf/components/bootloader/subproject/main/bootloader_start.c:27
+[0;32mI (24) boot: ESP-IDF v6.3-dev-133-g37e9033d4ce 2nd stage bootloader[0m
+[0;32mI (24) boot: compile time Dec  9 2026 21:41:46[0m
+[0;32mI (24) boot: chip revision: v0.2[0m
+[0;32mI (26) boot.esp32s3: Boot SPI Speed : 80MHz[0m
+[0;32mI (29) boot.esp32s3: SPI Mode       : DIO[0m
+[0;32mI (33) boot.esp32s3: SPI Flash Size : 16MB[0m
+[0;32mI (37) boot: Partition Table:[0m
+[0;32mI (40) boot: ## Label            Usage          Type ST Offset   Length[0m
+[0;32mI (46) boot:  0 nvs              WiFi data        01 02 00009000 00006000[0m
+[0;32mI (53) boot:  1 phy_init         RF data          01 01 0000f000 00001000[0m
+[0;32mI (59) boot:  2 factory          factory app      00 00 00010000 00100000[0m
+[0;32mI (66) esp_image: segment 0: paddr=00010020 vaddr=3c020020 size=0e9f0h ( 59888) map[0m
+[0;32mI (84) esp_image: segment 1: paddr=0001ea18 vaddr=3fc95200 size=01600h (  5632) load[0m
+[0;32mI (86) esp_image: segment 2: paddr=00020020 vaddr=42000020 size=1f630h (128560) map[0m
+[0;32mI (111) esp_image: segment 3: paddr=0003f658 vaddr=3fc96800 size=022b8h (  8888) load[0m
+[0;32mI (114) esp_image: segment 4: paddr=00041918 vaddr=40374000 size=1115ch ( 69980) load[0m
+[0;32mI (131) esp_image: segment 5: paddr=00052a7c vaddr=50000000 size=00024h (    36) load[0m
+[0;32mI (139) boot: Loaded app from partition at offset 0x10000[0m
+[0;32mI (145) octal_psram: vendor id    : 0x0d (AP)[0m
+[0;32mI (145) octal_psram: dev id       : 0x02 (generation 3)[0m
+[0;32mI (145) octal_psram: density      : 0x03 (64 Mbit)[0m
+[0;32mI (147) octal_psram: good-die     : 0x01 (Pass)[0m
+[0;32mI (151) octal_psram: Latency      : 0x01 (Fixed)[0m
+[0;32mI (156) octal_psram: VCC          : 0x01 (3V)[0m
+[0;32mI (160) octal_psram: SRF          : 0x01 (Fast Refresh)[0m
+[0;32mI (165) octal_psram: BurstType    : 0x01 (Hybrid Wrap)[0m
+[0;32mI (170) octal_psram: BurstLen     : 0x01 (32 Byte)[0m
+[0;32mI (174) octal_psram: Readlatency  : 0x02 (10 cycles@Fixed)[0m
+[0;32mI (179) octal_psram: DriveStrength: 0x00 (1/1)[0m
+[0;32mI (183) MSPI Timing: Enter psram timing tuning[0m
+[0;32mI (188) esp_psram: Found 8MB PSRAM device[0m
+[0;32mI (191) esp_psram: Speed: 80MHz[0m
+[0;32mI (194) cpu_start: Multicore app[0m
+[0;32mI (610) esp_psram: SPI SRAM memory test OK[0m
+[0;32mI (619) cpu_start: GPIO 44 and 43 are used as console UART I/O pins[0m
+[0;32mI (619) cpu_start: Pro cpu start user code[0m
+[0;32mI (619) cpu_start: cpu freq: 240000000 Hz[0m
+[0;32mI (621) app_init: Application information:[0m
+[0;32mI (625) app_init: Project name:     esp32craft-project[0m
+[0;32mI (630) app_init: App version:      f126e1b[0m
+[0;32mI (633) app_init: Compile time:     Dec 10 2026 20:42:13[0m
+[0;32mI (638) app_init: ELF file SHA256:  aada4edae...[0m
+[0;32mI (643) app_init: ESP-IDF:          v6.3-dev-133-g37e9033d4ce[0m
+[0;32mI (648) efuse_init: Min chip rev:     v0.0[0m
+[0;32mI (652) efuse_init: Max chip rev:     v0.99 [0m
+[0;32mI (656) efuse_init: Chip rev:         v0.2[0m
+[0;32mI (660) heap_init: Initializing. RAM available for dynamic allocation:[0m
+[0;32mI (666) heap_init: At 3FCB4650 len 000350C0 (212 KiB): RAM[0m
+[0;32mI (671) heap_init: At 3FCE9710 len 00005724 (21 KiB): RAM[0m
+[0;32mI (676) heap_init: At 3FCF0000 len 00008000 (32 KiB): DRAM[0m
+[0;32mI (682) heap_init: At 600FE000 len 00001FE8 (7 KiB): RTCRAM[0m
+[0;32mI (687) esp_psram: Adding pool of 8192K of PSRAM memory to heap allocator[0m
+[0;32mI (694) spi_flash: detected chip: generic[0m
+[0;32mI (697) spi_flash: flash io: dio[0m
+[0;32mI (701) sleep_gpio: Configure to isolate all GPIO pins in sleep state[0m
+[0;32mI (707) sleep_gpio: Enable automatic switching of GPIO sleep configuration[0m
+[0;32mI (713) main_task: Started on CPU0[0m
+[0;32mI (713) main_task: Calling app_main()[0m
+[0;32mI (723) app_main: ESPcraft: Initializing voxel engine for ESP32-S3...[0m
+[0;32mI (1323) display: ILI9341 initialized on SPI2 @ 40000000 Hz, 320x240 landscape[0m
+[0;32mI (1333) display: Double-buffered framebuffers (153600 bytes each) + z-buffer in PSRAM (320x240), 10240-byte DMA bounce x2[0m
+[0;32mI (1333) input: Input init: USB-CDC (Serial/JTAG) + GPIO stubs ready[0m
+[0;32mI (1343) camera: Camera init: pos=(4.00, 6.00, 4.00) yaw=45.00 pitch=-20.00[0m
+[0;32mI (1343) world: World seed: 1671421323 (set WORLD_SEED in menuconfig to reuse it)[0m
+[0;32mI (1433) world: World generated: 64x32x64 (128 KiB)[0m
+[0;32mI (1433) renderer: Renderer init: FB=0x3c056998 ZBUF=0x3c07c99c[0m
+[0;32mI (1433) greedy_mesh: Greedy mesh initialized: 8192 quads capacity[0m
+[0;32mI (1443) renderer: Greedy mesh write buffer allocated: 8192 quads capacity[0m
+[0;32mI (1443) renderer: Worker task created on core 1[0m
+[0;32mI (1453) simd_test: Starting ESP32-S3 SIMD (MAC16/MUL16) Validation Tests[0m
+[0;32mI (1453) simd_test: Test size: 1024 elements, Iterations: 10[0m
+[0;32mI (1463) simd_test: MAC16/MUL16 enabled (core ISA)[0m
+[0;32mI (1473) simd_test: === Test 1: MUL16S Vector Multiply ===[0m
+[0;32mI (1473) simd_test:   Running scalar benchmark first...[0m
+[0;32mI (1473) simd_test:     a=0x3fcee0a0 b=0x3fcbd5e0 dst_simd=0x3fcbde00 dst_scalar=0x3fcbee20 len=1024[0m
+[0;32mI (1483) simd_test:     iter 0[0m
+[0;32mI (1493) simd_test:     iter 1[0m
+[0;32mI (1493) simd_test:     iter 2[0m
+[0;32mI (1493) simd_test:     iter 3[0m
+[0;32mI (1493) simd_test:     iter 4[0m
+[0;32mI (1503) simd_test:     iter 5[0m
+[0;32mI (1503) simd_test:     iter 6[0m
+[0;32mI (1503) simd_test:     iter 7[0m
+[0;32mI (1513) simd_test:     iter 8[0m
+[0;32mI (1513) simd_test:     iter 9[0m
+[0;32mI (1513) simd_test:   scalar: 2767.80 us/iter (10 iterations)[0m
+[0;32mI (1523) simd_test:   Scalar benchmark done[0m
+[0;32mI (1523) simd_test:   Running SIMD benchmark...[0m
+[0;32mI (1523) simd_test:     iter 0[0m
+[0;32mI (1533) simd_test:     iter 1[0m
+[0;32mI (1533) simd_test:     iter 2[0m
+[0;32mI (1533) simd_test:     iter 3[0m
+[0;32mI (1543) simd_test:     iter 4[0m
+[0;32mI (1543) simd_test:     iter 5[0m
+[0;32mI (1543) simd_test:     iter 6[0m
+[0;32mI (1543) simd_test:     iter 7[0m
+[0;32mI (1553) simd_test:     iter 8[0m
+[0;32mI (1553) simd_test:     iter 9[0m
+[0;32mI (1553) simd_test: MUL16S Vector Multiply: 2780.70 us/iter (10 iterations)[0m
+[0;32mI (1563) simd_test:   SIMD benchmark done[0m
+[0;32mI (1563) simd_test:   Test 1 complete[0m
+[0;32mI (1573) simd_test: === Test 2: MUL16U Vector Multiply ===[0m
+[0;32mI (1573) simd_test:     iter 0[0m
+[0;32mI (1573) simd_test:     iter 1[0m
+[0;32mI (1583) simd_test:     iter 2[0m
+[0;32mI (1583) simd_test:     iter 3[0m
+[0;32mI (1583) simd_test:     iter 4[0m
+[0;32mI (1593) simd_test:     iter 5[0m
+[0;32mI (1593) simd_test:     iter 6[0m
+[0;32mI (1593) simd_test:     iter 7[0m
+[0;32mI (1593) simd_test:     iter 8[0m
+[0;32mI (1603) simd_test:     iter 9[0m
+[0;32mI (1603) simd_test: MUL16U Vector Multiply: 2780.40 us/iter (10 iterations)[0m
+[0;32mI (1613) simd_test:     iter 0[0m
+[0;32mI (1613) simd_test:     iter 1[0m
+[0;32mI (1613) simd_test:     iter 2[0m
+[0;32mI (1613) simd_test:     iter 3[0m
+[0;32mI (1623) simd_test:     iter 4[0m
+[0;32mI (1623) simd_test:     iter 5[0m
+[0;32mI (1623) simd_test:     iter 6[0m
+[0;32mI (1633) simd_test:     iter 7[0m
+[0;32mI (1633) simd_test:     iter 8[0m
+[0;32mI (1633) simd_test:     iter 9[0m
+[0;32mI (1633) simd_test:   scalar: 2767.80 us/iter (10 iterations)[0m
+[0;32mI (1643) simd_test: === Test 3: MAC16 Accumulator (signed) ===[0m
+[0;32mI (1653) simd_test: MAC16 Accumulator (signed): 1844673701607245600.00 us/iter (10 iterations)[0m
+[0;32mI (1653) simd_test:   scalar: 0.20 us/iter (10 iterations)[0m
+[0;32mI (1663) simd_test:   Result: PASS (sum=1805713920)[0m
+[0;32mI (1663) simd_test: === Test 4: MAC16 Accumulator (unsigned) ===[0m
+[0;32mI (1673) simd_test: MAC16 Accumulator (unsigned): 5.80 us/iter (10 iterations)[0m
+[0;32mI (1683) simd_test:   scalar: 0.00 us/iter (10 iterations)[0m
+[0;33mW (1683) simd_test:   Result: KNOWN FAIL (simd=285635848, scalar=-1672133209) - documented unsigned MAC16 issue[0m
+[0;32mI (1693) simd_test: === Test 5: RGB565 MUL Blend (alpha=128) ===[0m
+[0;32mI (1703) simd_test: RGB565 MUL Blend (alpha=128): 180.40 us/iter (10 iterations)[0m
+Guru Meditation Error: Core  0 panic'ed (LoadProhibited). Exception was unhandled.
+
+Core  0 register dump:
+PC      : 0x4201a1c7  PS      : 0x00060f30  A0      : 0x82012fc2  A1      : 0x3fcb6a30  
+--- 0x4201a1c7: scalar_rgb565_mul_blend at /home/superuser/esp32craft-project/main/simd_test.c:96
+A2      : 0x3c0261dc  A3      : 0x000006a7  A4      : 0x3fcc3720  A5      : 0x7804c670  
+A6      : 0x00000080  A7      : 0x3c026338  A8      : 0x803776a0  A9      : 0x00006973  
+A10     : 0x000f9082  A11     : 0x3c026338  A12     : 0x0000007f  A13     : 0x0000000c  
+A14     : 0x3fcc2ee0  A15     : 0x3fcc3700  SAR     : 0x00000004  EXCCAUSE: 0x0000001c  
+EXCVADDR: 0x000006a7  LBEG    : 0x4201a1c4  LEND    : 0x4201a212  LCOUNT  : 0x3c026337  
+--- 0x4201a1c4: scalar_rgb565_mul_blend at /home/superuser/esp32craft-project/main/simd_test.c:95
+--- 0x4201a212: scalar_rgb565_mul_blend at /home/superuser/esp32craft-project/main/simd_test.c:105
+
+
+Backtrace: 0x4201a1c4:0x3fcb6a30 0x42012fbf:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 |<-CONTINUES
+--- 0x4201a1c4: scalar_rgb565_mul_blend at /home/superuser/esp32craft-project/main/simd_test.c:95
+--- 0x42012fbf: call_scalar_blend at /home/superuser/esp32craft-project/main/simd_test.c:451(inlined by) run_test_case at /home/superuser/esp32craft-project/main/simd_test.c:721(inlined by) simd_test_run_all at /home/superuser/esp32craft-project/main/simd_test.c:930
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+
+
+
+
+ELF file SHA256: aada4edae
+
+Rebooting...
+ESP-ROM:esp32s3-20210327
+Build:Mar 27 2021
+rst:0xc (RTC_SW_CPU_RST),boot:0x8 (SPI_FAST_FLASH_BOOT)
+Saved PC:0x4038001c
+--- 0x4038001c: esp_restart_noos at /home/superuser/esp-idf/components/esp_system/port/soc/esp32s3/system_internal.c:172
+SPIWP:0xee
+mode:DIO, clock div:1
+load:0x3fce2820,len:0x1490
+load:0x403c8700,len:0xd4c
+--- 0x403c8700: _stext at ??:?
+load:0x403cb700,len:0x2ea0
+entry 0x403c88e8
+--- 0x403c88e8: call_start_cpu0 at /home/superuser/esp-idf/components/bootloader/subproject/main/bootloader_start.c:27
+[0;32mI (24) boot: ESP-IDF v6.3-dev-133-g37e9033d4ce 2nd stage bootloader[0m
+[0;32mI (24) boot: compile time Dec  9 2026 21:41:46[0m
+[0;32mI (24) boot: chip revision: v0.2[0m
+[0;32mI (26) boot.esp32s3: Boot SPI Speed : 80MHz[0m
+[0;32mI (29) boot.esp32s3: SPI Mode       : DIO[0m
+[0;32mI (33) boot.esp32s3: SPI Flash Size : 16MB[0m
+[0;32mI (37) boot: Partition Table:[0m
+[0;32mI (40) boot: ## Label            Usage          Type ST Offset   Length[0m
+[0;32mI (46) boot:  0 nvs              WiFi data        01 02 00009000 00006000[0m
+[0;32mI (53) boot:  1 phy_init         RF data          01 01 0000f000 00001000[0m
+[0;32mI (59) boot:  2 factory          factory app      00 00 00010000 00100000[0m
+[0;32mI (66) esp_image: segment 0: paddr=00010020 vaddr=3c020020 size=0e9f0h ( 59888) map[0m
+[0;32mI (84) esp_image: segment 1: paddr=0001ea18 vaddr=3fc95200 size=01600h (  5632) load[0m
+[0;32mI (86) esp_image: segment 2: paddr=00020020 vaddr=42000020 size=1f630h (128560) map[0m
+[0;32mI (111) esp_image: segment 3: paddr=0003f658 vaddr=3fc96800 size=022b8h (  8888) load[0m
+[0;32mI (114) esp_image: segment 4: paddr=00041918 vaddr=40374000 size=1115ch ( 69980) load[0m
+[0;32mI (131) esp_image: segment 5: paddr=00052a7c vaddr=50000000 size=00024h (    36) load[0m
+[0;32mI (139) boot: Loaded app from partition at offset 0x10000[0m
+[0;32mI (145) octal_psram: vendor id    : 0x0d (AP)[0m
+[0;32mI (145) octal_psram: dev id       : 0x02 (generation 3)[0m
+[0;32mI (145) octal_psram: density      : 0x03 (64 Mbit)[0m
+[0;32mI (147) octal_psram: good-die     : 0x01 (Pass)[0m
+[0;32mI (151) octal_psram: Latency      : 0x01 (Fixed)[0m
+[0;32mI (156) octal_psram: VCC          : 0x01 (3V)[0m
+[0;32mI (160) octal_psram: SRF          : 0x01 (Fast Refresh)[0m
+[0;32mI (165) octal_psram: BurstType    : 0x01 (Hybrid Wrap)[0m
+[0;32mI (170) octal_psram: BurstLen     : 0x01 (32 Byte)[0m
+[0;32mI (174) octal_psram: Readlatency  : 0x02 (10 cycles@Fixed)[0m
+[0;32mI (179) octal_psram: DriveStrength: 0x00 (1/1)[0m
+[0;32mI (183) MSPI Timing: Enter psram timing tuning[0m
+[0;32mI (188) esp_psram: Found 8MB PSRAM device[0m
+[0;32mI (191) esp_psram: Speed: 80MHz[0m
+[0;32mI (194) cpu_start: Multicore app[0m
+[0;32mI (610) esp_psram: SPI SRAM memory test OK[0m
+[0;32mI (619) cpu_start: GPIO 44 and 43 are used as console UART I/O pins[0m
+[0;32mI (619) cpu_start: Pro cpu start user code[0m
+[0;32mI (619) cpu_start: cpu freq: 240000000 Hz[0m
+[0;32mI (621) app_init: Application information:[0m
+[0;32mI (625) app_init: Project name:     esp32craft-project[0m
+[0;32mI (630) app_init: App version:      f126e1b[0m
+[0;32mI (633) app_init: Compile time:     Dec 10 2026 20:42:13[0m
+[0;32mI (638) app_init: ELF file SHA256:  aada4edae...[0m
+[0;32mI (643) app_init: ESP-IDF:          v6.3-dev-133-g37e9033d4ce[0m
+[0;32mI (648) efuse_init: Min chip rev:     v0.0[0m
+[0;32mI (652) efuse_init: Max chip rev:     v0.99 [0m
+[0;32mI (656) efuse_init: Chip rev:         v0.2[0m
+[0;32mI (660) heap_init: Initializing. RAM available for dynamic allocation:[0m
+[0;32mI (666) heap_init: At 3FCB4650 len 000350C0 (212 KiB): RAM[0m
+[0;32mI (671) heap_init: At 3FCE9710 len 00005724 (21 KiB): RAM[0m
+[0;32mI (676) heap_init: At 3FCF0000 len 00008000 (32 KiB): DRAM[0m
+[0;32mI (682) heap_init: At 600FE000 len 00001FE8 (7 KiB): RTCRAM[0m
+[0;32mI (687) esp_psram: Adding pool of 8192K of PSRAM memory to heap allocator[0m
+[0;32mI (694) spi_flash: detected chip: generic[0m
+[0;32mI (697) spi_flash: flash io: dio[0m
+[0;32mI (701) sleep_gpio: Configure to isolate all GPIO pins in sleep state[0m
+[0;32mI (707) sleep_gpio: Enable automatic switching of GPIO sleep configuration[0m
+[0;32mI (713) main_task: Started on CPU0[0m
+[0;32mI (713) main_task: Calling app_main()[0m
+[0;32mI (723) app_main: ESPcraft: Initializing voxel engine for ESP32-S3...[0m
+[0;32mI (1323) display: ILI9341 initialized on SPI2 @ 40000000 Hz, 320x240 landscape[0m
+[0;32mI (1333) display: Double-buffered framebuffers (153600 bytes each) + z-buffer in PSRAM (320x240), 10240-byte DMA bounce x2[0m
+[0;32mI (1333) input: Input init: USB-CDC (Serial/JTAG) + GPIO stubs ready[0m
+[0;32mI (1343) camera: Camera init: pos=(4.00, 6.00, 4.00) yaw=45.00 pitch=-20.00[0m
+[0;32mI (1343) world: World seed: 2063013755 (set WORLD_SEED in menuconfig to reuse it)[0m
+[0;32mI (1433) world: World generated: 64x32x64 (128 KiB)[0m
+[0;32mI (1433) renderer: Renderer init: FB=0x3c056998 ZBUF=0x3c07c99c[0m
+[0;32mI (1433) greedy_mesh: Greedy mesh initialized: 8192 quads capacity[0m
+[0;32mI (1443) renderer: Greedy mesh write buffer allocated: 8192 quads capacity[0m
+[0;32mI (1443) renderer: Worker task created on core 1[0m
+[0;32mI (1453) simd_test: Starting ESP32-S3 SIMD (MAC16/MUL16) Validation Tests[0m
+[0;32mI (1453) simd_test: Test size: 1024 elements, Iterations: 10[0m
+[0;32mI (1463) simd_test: MAC16/MUL16 enabled (core ISA)[0m
+[0;32mI (1473) simd_test: === Test 1: MUL16S Vector Multiply ===[0m
+[0;32mI (1473) simd_test:   Running scalar benchmark first...[0m
+[0;32mI (1473) simd_test:     a=0x3fcee0a0 b=0x3fcbd5e0 dst_simd=0x3fcbde00 dst_scalar=0x3fcbee20 len=1024[0m
+[0;32mI (1483) simd_test:     iter 0[0m
+[0;32mI (1493) simd_test:     iter 1[0m
+[0;32mI (1493) simd_test:     iter 2[0m
+[0;32mI (1493) simd_test:     iter 3[0m
+[0;32mI (1493) simd_test:     iter 4[0m
+[0;32mI (1503) simd_test:     iter 5[0m
+[0;32mI (1503) simd_test:     iter 6[0m
+[0;32mI (1503) simd_test:     iter 7[0m
+[0;32mI (1513) simd_test:     iter 8[0m
+[0;32mI (1513) simd_test:     iter 9[0m
+[0;32mI (1513) simd_test:   scalar: 2767.80 us/iter (10 iterations)[0m
+[0;32mI (1523) simd_test:   Scalar benchmark done[0m
+[0;32mI (1523) simd_test:   Running SIMD benchmark...[0m
+[0;32mI (1523) simd_test:     iter 0[0m
+[0;32mI (1533) simd_test:     iter 1[0m
+[0;32mI (1533) simd_test:     iter 2[0m
+[0;32mI (1533) simd_test:     iter 3[0m
+[0;32mI (1543) simd_test:     iter 4[0m
+[0;32mI (1543) simd_test:     iter 5[0m
+[0;32mI (1543) simd_test:     iter 6[0m
+[0;32mI (1543) simd_test:     iter 7[0m
+[0;32mI (1553) simd_test:     iter 8[0m
+[0;32mI (1553) simd_test:     iter 9[0m
+[0;32mI (1553) simd_test: MUL16S Vector Multiply: 2780.60 us/iter (10 iterations)[0m
+[0;32mI (1563) simd_test:   SIMD benchmark done[0m
+[0;32mI (1563) simd_test:   Test 1 complete[0m
+[0;32mI (1573) simd_test: === Test 2: MUL16U Vector Multiply ===[0m
+[0;32mI (1573) simd_test:     iter 0[0m
+[0;32mI (1573) simd_test:     iter 1[0m
+[0;32mI (1583) simd_test:     iter 2[0m
+[0;32mI (1583) simd_test:     iter 3[0m
+[0;32mI (1583) simd_test:     iter 4[0m
+[0;32mI (1593) simd_test:     iter 5[0m
+[0;32mI (1593) simd_test:     iter 6[0m
+[0;32mI (1593) simd_test:     iter 7[0m
+[0;32mI (1593) simd_test:     iter 8[0m
+[0;32mI (1603) simd_test:     iter 9[0m
+[0;32mI (1603) simd_test: MUL16U Vector Multiply: 2780.40 us/iter (10 iterations)[0m
+[0;32mI (1613) simd_test:     iter 0[0m
+[0;32mI (1613) simd_test:     iter 1[0m
+[0;32mI (1613) simd_test:     iter 2[0m
+[0;32mI (1613) simd_test:     iter 3[0m
+[0;32mI (1623) simd_test:     iter 4[0m
+[0;32mI (1623) simd_test:     iter 5[0m
+[0;32mI (1623) simd_test:     iter 6[0m
+[0;32mI (1633) simd_test:     iter 7[0m
+[0;32mI (1633) simd_test:     iter 8[0m
+[0;32mI (1633) simd_test:     iter 9[0m
+[0;32mI (1633) simd_test:   scalar: 2770.80 us/iter (10 iterations)[0m
+[0;32mI (1643) simd_test: === Test 3: MAC16 Accumulator (signed) ===[0m
+[0;32mI (1653) simd_test: MAC16 Accumulator (signed): 1844673701607245600.00 us/iter (10 iterations)[0m
+[0;32mI (1653) simd_test:   scalar: 0.20 us/iter (10 iterations)[0m
+[0;32mI (1663) simd_test:   Result: PASS (sum=1805713920)[0m
+[0;32mI (1663) simd_test: === Test 4: MAC16 Accumulator (unsigned) ===[0m
+[0;32mI (1673) simd_test: MAC16 Accumulator (unsigned): 5.70 us/iter (10 iterations)[0m
+[0;32mI (1683) simd_test:   scalar: 0.00 us/iter (10 iterations)[0m
+[0;33mW (1683) simd_test:   Result: KNOWN FAIL (simd=285635848, scalar=-1672133209) - documented unsigned MAC16 issue[0m
+[0;32mI (1693) simd_test: === Test 5: RGB565 MUL Blend (alpha=128) ===[0m
+[0;32mI (1703) simd_test: RGB565 MUL Blend (alpha=128): 180.40 us/iter (10 iterations)[0m
+Guru Meditation Error: Core  0 panic'ed (LoadProhibited). Exception was unhandled.
+
+Core  0 register dump:
+PC      : 0x4201a1c7  PS      : 0x00060f30  A0      : 0x82012fc2  A1      : 0x3fcb6a30  
+--- 0x4201a1c7: scalar_rgb565_mul_blend at /home/superuser/esp32craft-project/main/simd_test.c:96
+A2      : 0x3c0261dc  A3      : 0x000006a7  A4      : 0x3fcc3720  A5      : 0x7804c670  
+A6      : 0x00000080  A7      : 0x3c026338  A8      : 0x803776a0  A9      : 0x00006973  
+A10     : 0x000f8fe4  A11     : 0x3c026338  A12     : 0x0000007f  A13     : 0x0000000c  
+A14     : 0x3fcc2ee0  A15     : 0x3fcc3700  SAR     : 0x00000004  EXCCAUSE: 0x0000001c  
+EXCVADDR: 0x000006a7  LBEG    : 0x4201a1c4  LEND    : 0x4201a212  LCOUNT  : 0x3c026337  
+--- 0x4201a1c4: scalar_rgb565_mul_blend at /home/superuser/esp32craft-project/main/simd_test.c:95
+--- 0x4201a212: scalar_rgb565_mul_blend at /home/superuser/esp32craft-project/main/simd_test.c:105
+
+
+Backtrace: 0x4201a1c4:0x3fcb6a30 0x42012fbf:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 0x4200667b:0x3fcb6a50 |<-CONTINUES
+--- 0x4201a1c4: scalar_rgb565_mul_blend at /home/superuser/esp32craft-project/main/simd_test.c:95
+--- 0x42012fbf: call_scalar_blend at /home/superuser/esp32craft-project/main/simd_test.c:451(inlined by) run_test_case at /home/superuser/esp32craft-project/main/simd_test.c:721(inlined by) simd_test_run_all at /home/superuser/esp32craft-project/main/simd_test.c:930
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+--- 0x4200667b: app_main at /home/superuser/esp32craft-project/main/app_main.c:81
+
+
+
+
+ELF file SHA256: aada4edae
+
+Rebooting...
+ESP-ROM:esp32s3-20210327
+Build:Mar 27 2021
+rst:0xc (RTC_SW_CPU_RST),boot:0x8 (SPI_FAST_FLASH_BOOT)
+Saved PC:0x4038001c
+--- 0x4038001c: esp_restart_noos at /home/superuser/esp-idf/components/esp_system/port/soc/esp32s3/system_internal.c:172
+SPIWP:0xee
+mode:DIO, clock div:1
+load:0x3fce2820,len:0x1490
+load:0x403c8700,len:0xd4c
+--- 0x403c8700: _stext at ??:?
+load:0x403cb700,len:0x2ea0
+entry 0x403c88e8
+--- 0x403c88e8: call_start_cpu0 at /home/superuser/esp-idf/components/bootloader/subproject/main/bootloader_start.c:27
+[0;32mI (24) boot: ESP-IDF v6.3-dev-133-g37e9033d4ce 2nd stage bootloader[0m
+[0;32mI (24) boot: compile time Dec  9 2026 21:41:46[0m
+[0;32mI (24) boot: chip revision: v0.2[0m
+[0;32mI (26) boot.esp32s3: Boot SPI Speed : 80MHz[0m
+[0;32mI (29) boot.esp32s3: SPI Mode       : DIO[0m
+[0;32mI (33) boot.esp32s3: SPI Flash Size : 16MB[0m
+[0;32mI (37) boot: Partition Table:[0m
+[0;32mI (40) boot: ## Label            Usage          Type ST Offset   Length[0m
+[0;32mI (46) boot:  0 nvs              WiFi data        01 02 00009000 00006000[0m
+[0;32mI (53) boot:  1 phy_init         RF data          01 01 0000f000 00001000[0m
+[0;32mI (59) boot:  2 factory          factory app      00 00 00010000 00100000[0m
+[0;32mI (66) esp_image: segment 0: paddr=00010020 vaddr=3c020020 size=0e9f0h ( 59888) map[0m
+[0;32mI (84) esp_image: segment 1: paddr=0001ea18 vaddr=3fc95200 size=01600h (  5632) load[0m
+[0;32mI (86) esp_image: segment 2: paddr=00020020 vaddr=42000020 size=1f630h (128560) map[0m
+[0;32mI (111) esp_image: segment 3: paddr=0003f658 vaddr=3fc96800 size=022b8h (  8888) load[0m
+[0;32mI (114) esp_image: segment 4: paddr=00041918 vaddr=40374000 size=1115ch ( 69980) load[0m
+[0;32mI (131) esp_image: segment 5: paddr=00052a7c vaddr=50000000 size=00024h (    36) load[0m
+[0;32mI (139) boot: Loaded app from partition at offset 0x10000[0m
+[0;32mI (145) octal_psram: vendor id    : 0x0d (AP)[0m
+[0;32mI (145) octal_psram: dev id       : 0x02 (generation 3)[0m
+[0;32mI (145) octal_psram: density      : 0x03 (64 Mbit)[0m
+[0;32mI (147) octal_psram: good-die     : 0x01 (Pass)[0m
+[0;32mI (151) octal_psram: Latency      : 0x01 (Fixed)[0m
+[0;32mI (156) octal_psram: VCC          : 0x01 (3V)[0m
+[0;32mI (160) octal_psram: SRF          : 0x01 (Fast Refresh)[0m
+[0;32mI (165) octal_psram: BurstType    : 0x01 (Hybrid Wrap)[0m
+[0;32mI (170) octal_psram: BurstLen     : 0x01 (32 Byte)[0m
+[0;32mI (174) octal_psram: Readlatency  : 0x02 (10 cycles@Fixed)[0m
+[0;32mI (179) octal_psram: DriveStrength: 0x00 (1/1)[0m
+[0;32mI (183) MSPI Timing: Enter psram timing tuning[0m
+[0;32mI (188) esp_psram: Found 8MB PSRAM device[0m
+[0;32mI (191) esp_psram: Speed: 80MHz[0m
+[0;32mI (194) cpu_start: Multicore app[0m
