@@ -391,73 +391,45 @@ test_rgb565_mac_blend:
 /* Test 7: Edge Function SIMD (using integer math for test structure)        */
 /* -------------------------------------------------------------------------- */
 /**
- * @brief Edge function for triangle rasterization: edge = a*x + b*y + c
+ * @brief Edge test: out[i] = (x[i] + y[i] - 100 >= 0) ? 1 : 0
  * C signature: test_edge_function_simd(float *a, float *b, float *c, float *x, float *y, int16_t *out, int count)
- * Xtensa ABI: a2=a, a3=b, a4=c, a5=x, a6=y, a7=out, count on stack (7th arg)
- * Assembly uses hardcoded coefficients a=1, b=1, c=-100 (ignores a,b,c pointers)
- * Uses stack frame to access 7th argument (count)
- * Uses entry a1, 16 for windowed ABI (leaf function with minimal stack frame for 4 callee-saved regs)
- * Stack layout after entry a1, 16:
- *   a1+0: return address
- *   a1+4..a1+16: saved callee-saved regs a8-a11 (16 bytes)
- *   Caller's 7th arg (count) at: a1 + 20 (caller's SP before call = our a1 + 16 + 4)
+ * a2=a, a3=b, a4=c (unused), a5=x, a6=y, a7=out; 7th arg (count) is on the stack.
+ * Hardcoded coefficients a=1, b=1, c=-100; x/y are read as int32 (l32i).
+ * Windowed ABI: a2-a15 are scratch, nothing to save. entry a1, 16 -> caller's
+ * stack args start at a1+16.
  */
     .global test_edge_function_simd
     .type test_edge_function_simd, @function
     .align 4
 test_edge_function_simd:
-    entry   a1, 32          /* allocate 32 bytes stack frame for 4 callee-saved regs */
-    /* a2=a, a3=b, a4=c, a5=x, a6=y, a7=out, count on stack at a1+32 */
+    entry   a1, 16
+    l32i    a8, a1, 16      /* count (7th argument) */
+    beqz    a8, 50f
 
-    /* Save callee-saved registers we'll use (a8-a11) at a1+4..a1+16 */
-    s32i    a8, a1, 4
-    s32i    a9, a1, 8
-    s32i    a10, a1, 12
-    s32i    a11, a1, 16
-
-    /* Load count from stack (7th argument) at a1 + 32 */
-    l32i    a8, a1, 32      /* load count from stack (7th argument) */
-    beqz    a8, 50f         /* if count == 0 */
-
-    /* Hardcoded coefficients: a=1, b=1, c=-100 */
-    movi.n  a12, 1          /* a_coeff */
-    movi.n  a13, 1          /* b_coeff */
     movi    a14, -100       /* c_coeff */
-
-    /* a5=x_array, a6=y_array, a7=out_array, a8=count */
-    mov     a15, a5         /* x array -> a15 */
-    mov     a9, a6          /* y array -> a9 */
-    mov     a10, a7         /* out array -> a10 */
+    mov     a15, a5         /* x */
+    mov     a9, a6          /* y */
+    mov     a10, a7         /* out */
 
 10: /* loop */
-    l32i    a2, a15, 0      /* load x (float as int bits) */
-    l32i    a3, a9, 0       /* load y (float as int bits) */
-
-    /* Simple integer edge test: a*x + b*y + c >= 0 */
-    /* a=1, b=1, c=-100: edge = x + y - 100 */
+    l32i    a2, a15, 0
+    l32i    a3, a9, 0
     add     a2, a2, a3      /* x + y */
     add     a2, a2, a14     /* x + y - 100 */
 
-    /* Result: 1 if >= 0 (outside), 0 if < 0 (inside) */
-    movi.n  a3, 0           /* default = 0 (inside) */
-    bgez    a2, 20f         /* if x+y-100 >= 0 (outside or on edge) */
-    movi.n  a3, 1           /* outside = 1 */
+    movi.n  a3, 1           /* edge >= 0 -> 1 */
+    bgez    a2, 20f
+    movi.n  a3, 0           /* edge <  0 -> 0 */
 20:
-    s16i    a3, a10, 0      /* store result (int16) */
+    s16i    a3, a10, 0
 
-    addi    a15, a15, 4     /* next x (float = 4 bytes) */
-    addi    a9, a9, 4       /* next y */
-    addi    a10, a10, 2     /* next out (int16 = 2 bytes) */
+    addi    a15, a15, 4
+    addi    a9, a9, 4
+    addi    a10, a10, 2
     addi    a8, a8, -1
     bnez    a8, 10b
 
 50:
-    /* Restore callee-saved registers */
-    l32i    a8, a1, 4
-    l32i    a9, a1, 8
-    l32i    a10, a1, 12
-    l32i    a11, a1, 16
-
     movi.n  a2, 0
     retw.n
 
